@@ -1,0 +1,14 @@
+{
+  "name": "Winter block",
+  "short_name": "Winter block",
+  "description": "Six-week winter strength block log for the crew: plan, sessions, progress and erg pace.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#E8EDEF",
+  "theme_color": "#12273A",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

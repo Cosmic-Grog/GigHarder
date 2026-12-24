@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Winter block: crew log</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Winter block">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#E8EDEF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A1620" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E8EDEF; --surface:#F7F9FA; --field:#FFFFFF; --ink:#12273A; --muted:#546775; --line:#C5D0D6;
+  --accent:#A8661C; --accent-ink:#8A5214; --done:#2A776D; --err:#A8281E; --btn:#12273A; --btn-ink:#F7F9FA;
+  --cond:"Barlow Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif;
+  --sans:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0A1620; --surface:#11202B; --field:#0D1A24; --ink:#E2EAEE; --muted:#8EA2AF; --line:#213648;
+    --accent:#E09C46; --accent-ink:#E9AE62; --done:#56BDAD; --err:#F08A80; --btn:#E2EAEE; --btn-ink:#0A1620;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0A1620; --surface:#11202B; --field:#0D1A24; --ink:#E2EAEE; --muted:#8EA2AF; --line:#213648;
+  --accent:#E09C46; --accent-ink:#E9AE62; --done:#56BDAD; --err:#F08A80; --btn:#E2EAEE; --btn-ink:#0A1620;
+  color-scheme:dark;
+}
+html{background:var(--bg);scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.45 var(--sans)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 18px calc(88px + env(safe-area-inset-bottom,0px))}
+claude-header{display:flex;align-items:center;gap:12px;min-height:52px;padding-top:6px}
+.apptitle{font:600 22px/1 var(--cond);margin:0;flex:1;letter-spacing:.01em}
+
+/* Plan */
+.count{margin:4px 0 14px;color:var(--muted);font-size:15px}
+.weeks{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:22px}
+.wkbtn{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:8px 0 7px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;position:relative;min-height:56px}
+.wkbtn .n{font:700 24px/1 var(--cond)}
+.wkbtn .d{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.wkbtn[aria-pressed="true"]{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+.wkbtn[aria-pressed="true"] .d{color:inherit;opacity:.8}
+.wkbtn.now::after{content:"";position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.wkhead{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin:0}
+.wkhead h2{font:700 54px/.95 var(--cond);margin:0;letter-spacing:-.01em}
+.wkhead .range{font:500 21px/1 var(--cond);color:var(--muted)}
+.wnotes{margin:12px 0 18px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px}
+.wnotes dt{color:var(--muted)}
+.wnotes dd{margin:0}
+.notice{font-size:14.5px;color:var(--muted);border-left:3px solid var(--line);padding:3px 0 3px 10px;margin:0 0 14px}
+.notice.err{border-color:var(--err)}
+.tip{margin:0 0 8px;font-size:13.5px;color:var(--muted)}
+.days{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.day{position:relative;display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:6px 12px;border-bottom:1px solid var(--line);padding:11px 2px 11px 0;min-height:66px}
+.day.second{min-height:54px;padding-top:8px}
+.day.today{box-shadow:inset 3px 0 0 var(--accent);padding-left:10px}
+.rowhit{position:absolute;inset:0;z-index:1;width:100%;margin:0;padding:0;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rowhit:active{background:rgba(127,140,150,.10)}
+.rowhit:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.dd{display:flex;flex-direction:column;line-height:1}
+.dn{font-size:13px;color:var(--muted);margin-bottom:4px}
+.dnum{font:600 27px/1 var(--cond)}
+.dw{display:flex;flex-direction:column;min-width:0;gap:1px}
+.kline{display:flex;align-items:center;gap:8px;min-width:0}
+.selwrap{position:relative;z-index:2;display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;font-weight:600;font-size:17px;padding:2px 0}
+.selwrap .kt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.selwrap .car{font-size:12px;color:var(--muted);flex:none}
+.selwrap select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none}
+.selwrap:focus-within{outline:2px solid var(--accent);outline-offset:3px;border-radius:3px}
+.selwrap select:disabled{cursor:default}
+.chg{flex:none;font-size:11.5px;font-weight:600;color:var(--accent-ink);border:1px solid currentColor;border-radius:999px;padding:0 7px;line-height:18px}
+.ds{font-size:14.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.day.logged .ds{color:var(--done)}
+.mark{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:700;background:var(--done);color:var(--surface)}
+.mark.empty{background:none;border:1.5px solid var(--line)}
+.tag{font-size:13px;font-weight:600;color:var(--accent-ink)}
+.day.rest .kt{color:var(--muted);font-weight:500}
+.confirm{grid-column:1/-1;position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:14.5px;padding:6px 0 2px}
+.btn.small{min-height:36px;padding:0 14px;font-size:14px}
+
+/* Logger */
+.loghead{position:sticky;top:env(safe-area-inset-top,0px);z-index:15;background:var(--bg);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;margin:0 -18px;padding:10px 18px;border-bottom:1px solid var(--line)}
+.back{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:7px 12px;font-weight:600;font-size:15px;cursor:pointer}
+.lh h2{font:600 23px/1.05 var(--cond);margin:0}
+.lh p{margin:2px 0 0;font-size:13.5px;color:var(--muted)}
+.savestat{font-size:13px;color:var(--muted);white-space:nowrap}
+.savestat.err{color:var(--err);font-weight:600}
+.saveerr{display:flex;align-items:center;gap:12px;justify-content:space-between;font-size:14.5px;color:var(--err);padding:10px 0;border-bottom:1px solid var(--line)}
+.saveerr[hidden]{display:none}
+.ex{padding:18px 0;border-bottom:1px solid var(--line)}
+.ex h3{font-size:18px;margin:0 0 2px;font-weight:600}
+.ex.main{border-left:3px solid var(--accent);padding-left:12px;margin-left:-15px}
+.ex.main h3{font:700 27px/1.05 var(--cond)}
+.pairhead{display:flex;align-items:center;gap:10px;margin:22px 0 0;font-size:14px;color:var(--muted)}
+.ptag{font:700 17px/1 var(--cond);color:var(--btn-ink);background:var(--btn);border-radius:4px;padding:4px 8px;flex:none}
+.etag{font:700 .8em/1 var(--cond);color:var(--accent-ink);margin-right:8px}
+.target{margin:0 0 2px;font-size:15px}
+.last{margin:0 0 12px;font-size:14px;color:var(--muted)}
+.sets{display:flex;flex-direction:column;gap:8px}
+.set{display:grid;grid-template-columns:22px minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
+.set.one{grid-template-columns:22px minmax(0,1fr)}
+.sn{font:600 17px/1 var(--cond);color:var(--muted);text-align:center}
+.times{color:var(--muted)}
+.fld{display:flex;align-items:center;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:0 10px;min-height:46px;gap:6px}
+.fld:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.fld input{flex:1;min-width:0;width:100%;border:0;background:none;color:var(--ink);font:600 21px/1 var(--cond);padding:10px 0;outline:none}
+.fld input:disabled{opacity:.5}
+.fld input::placeholder{color:var(--muted);opacity:.6;font-weight:500}
+.fld input[aria-invalid]{color:var(--err)}
+.fld .u{font-size:13.5px;color:var(--muted);white-space:nowrap}
+.lf{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cap{font-size:13.5px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.piece + .piece{margin-top:18px;padding-top:16px;border-top:1px dashed var(--line)}
+.piece h4{margin:0 0 8px;font:600 18px/1 var(--cond);color:var(--muted)}
+.setbtns{display:flex;gap:18px;margin-top:8px}
+.link{appearance:none;background:none;border:0;padding:6px 0;font-size:14.5px;font-weight:600;color:var(--accent-ink);cursor:pointer}
+.link:disabled{opacity:.4;cursor:default}
+.readout{display:flex;align-items:baseline;gap:8px;margin-top:12px}
+.readout .big{font:700 42px/1 var(--cond);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.readout .u{color:var(--muted);font-size:14px}
+.readout .w{margin-left:auto;font:600 21px/1 var(--cond);color:var(--muted)}
+.checks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chk{display:flex;align-items:center;gap:9px;border:1px solid var(--line);background:var(--field);border-radius:6px;padding:11px 13px;font-weight:500;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--done);margin:0}
+.chk:has(input:checked){border-color:var(--done)}
+.seg{display:flex;gap:8px;margin-top:6px}
+.seg label{flex:1;position:relative}
+.seg input{position:absolute;opacity:0;inset:0;margin:0}
+.seg span{display:block;text-align:center;border:1px solid var(--line);background:var(--field);border-radius:6px;padding:11px 0;font-weight:600;font-size:15px;cursor:pointer}
+.seg input:checked + span{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+.seg input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+.seg input:disabled + span{opacity:.5}
+.notes-in{width:100%;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:6px;padding:10px;font:inherit;font-size:16px;resize:vertical;min-height:72px}
+.notes-in:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.primary{display:block;width:100%;margin:22px 0 0;appearance:none;border:0;border-radius:8px;background:var(--btn);color:var(--btn-ink);font-weight:600;font-size:17px;padding:14px;cursor:pointer}
+
+/* Progress */
+.vh{font:700 44px/1 var(--cond);margin:12px 0 6px}
+.lead{margin:0 0 16px;color:var(--muted);font-size:15px}
+.chart{padding:16px 0;border-top:1px solid var(--line)}
+.ch-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.ch-head h3{margin:0;font-size:17px;font-weight:600}
+.ch-val{font:700 30px/1 var(--cond);margin:0;white-space:nowrap}
+.ch-sub{margin:3px 0 8px;font-size:14px;color:var(--muted)}
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .lbl{fill:var(--muted);font:500 10px var(--sans)}
+.chart .ln{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.chart .pt{fill:var(--surface);stroke:var(--accent);stroke-width:2}
+.empty{color:var(--muted);font-size:14.5px;margin:6px 0 0}
+
+/* Pace */
+.pc{display:flex;flex-direction:column;gap:12px}
+.fld input.calc{color:var(--accent-ink)}
+.pcout{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
+.pcout .big{font:700 36px/1 var(--cond);display:block}
+.pcout .cap{display:block;margin-top:2px}
+
+/* Targets and backup */
+.targets,.backup{padding:18px 0;border-bottom:1px solid var(--line)}
+.targets.first{border-top:1px solid var(--line);border-bottom:0}
+.thead{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.targets h3,.backup h3{margin:0;font-size:18px;font-weight:600}
+.targets .wnotes{margin:10px 0 0}
+.tsub{margin:4px 0 10px;font-size:14.5px;color:var(--muted)}
+.trow{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+.trow .fld{flex:1;min-width:140px}
+.btn{appearance:none;border:0;border-radius:6px;background:var(--btn);color:var(--btn-ink);font-weight:600;font-size:15px;padding:0 16px;min-height:46px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;position:relative}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.terr{margin:6px 0 0;font-size:14px;color:var(--err);min-height:0}
+.terr:empty{display:none}
+.vis-hidden{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Tabs */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);display:flex;justify-content:center}
+.tabs button{flex:1;max-width:187px;appearance:none;background:none;border:0;height:56px;font-weight:600;font-size:15px;color:var(--muted);position:relative;cursor:pointer}
+.tabs button[aria-current="page"]{color:var(--ink)}
+.tabs button[aria-current="page"]::before{content:"";position:absolute;top:0;left:26%;right:26%;height:3px;background:var(--accent);border-radius:0 0 2px 2px}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important}}
+
+.apphead{display:flex;align-items:center;gap:12px;min-height:52px;padding-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="apphead"><h1 class="apptitle">Winter block</h1></header>
+  <main id="app" aria-live="polite"></main>
+</div>
+<nav class="tabs" id="tabs" aria-label="Sections">
+  <button type="button" data-tab="plan" aria-current="page">Plan</button>
+  <button type="button" data-tab="progress">Progress</button>
+  <button type="button" data-tab="pace">Pace</button>
+</nav>
+<script>
+(function () {
+"use strict";
+var CFG = {"variant": "crew", "storeKey": "crew-winter-block-v1", "useClaude": false, "defaultTest": null, "bonusParkruns": false, "parkrunOptional": true, "backup": true};
+
+/* ---------- Plan data ---------- */
+var DAYS = 42;
+var MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var MONLONG = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+var DOW = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+var DOWLONG = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+var ID_RE = /^\d{4}-\d{2}-\d{2}(-2)?$/;
+
+var MAIN = [
+  {sets:3, sr:"3×6", note:"3×6, easy: find your working weights"},
+  {sets:3, sr:"3×6", note:"3×6, add 5–10 kg"},
+  {sets:4, sr:"4×5", note:"4×5, 2–3 reps left in the tank"},
+  {sets:4, sr:"4×5", note:"4×5, add 2.5–5 kg"},
+  {sets:5, sr:"5×3", note:"5×3, heaviest week, 1–2 reps left"},
+  {sets:2, sr:"2×5", note:"2×5 at your 4 Jan weight (deload)"}
+];
+var LONG = [40,45,50,55,60,40];
+
+var F = {
+  kg:{k:"kg", label:"kg", im:"decimal"},
+  kge:{k:"kg", label:"kg each", im:"decimal"},
+  reps:{k:"reps", label:"reps", im:"numeric"},
+  m:{k:"m", label:"m", im:"numeric"},
+  strict:{k:"reps", label:"strict", im:"numeric"},
+  neg:{k:"neg", label:"negatives", im:"numeric"},
+  each:{k:"reps", label:"reps each side", im:"numeric"},
+  sec:{k:"s", label:"s each side", im:"numeric"}
+};
+var EX = {
+  tbdl:{name:"Deadlift", short:"Deadlift", main:true, note:"Trap bar if the gym has one", f:[F.kg, F.reps]},
+  dbbench:{name:"Dumbbell bench press", target:"3×6–8, 2–3 reps left in the tank", f:[F.kge, F.reps]},
+  chin:{name:"Chin-ups", target:"4 sets of 2 strict reps, then 2 slow negatives (3–5 s down). No kipping", sets:4, f:[F.strict, F.neg]},
+  bext:{name:"Back extension", target:"4×10–12, 2 s hold at the top", sets:4, f:[F.kg, F.reps]},
+  carry:{name:"Suitcase carry", target:"3 rounds: 30 m left, then straight into 30 m right", f:[F.kg, F.m]},
+  fsq:{name:"Front squat", short:"Front squat", main:true, f:[F.kg, F.reps]},
+  pallof:{name:"Pallof press", target:"3×10 each side, band tied to the rack", f:[F.each]},
+  rdl:{name:"Romanian deadlift", target:"3×8", f:[F.kg, F.reps]},
+  csrow:{name:"Chest-supported dumbbell row", target:"3×8, chest on an incline bench", f:[F.kge, F.reps]},
+  splank:{name:"Side plank", target:"3 rounds: 30 s left, then straight into 30 s right", f:[F.sec]}
+};
+var STRENGTH = {
+  A:[{keys:["tbdl","dbbench"], rest:"Superset: alternate sets, 90 s rest after each exercise"},
+     {keys:["chin","bext"], rest:"Superset: alternate sets, 45–60 s rest after each exercise"},
+     {keys:["carry"], rest:"Finisher: 60 s rest between rounds"}],
+  B:[{keys:["fsq","pallof"], rest:"Superset: alternate sets, 90 s rest after each exercise"},
+     {keys:["rdl","csrow"], rest:"Superset: alternate sets, 60 s rest after each exercise"},
+     {keys:["splank"], rest:"Finisher: left then straight into right, no rest between sides"}]
+};
+var KINDS = {
+  A:{title:"Strength A", type:"strength"},
+  B:{title:"Strength B", type:"strength"},
+  intervals:{title:"Erg intervals", type:"erg"},
+  easy:{title:"Erg steady", type:"erg"},
+  long:{title:"Long erg + trunk", type:"erg"},
+  gig:{title:"Gig row", type:"gig"},
+  parkrun:{title:"Parkrun", type:"run"},
+  other:{title:"Other", type:"other"},
+  rest:{title:"Rest", type:"rest"}
+};
+var ORDER = ["A","B","intervals","easy","long","gig","parkrun","other","rest"];
+
+function normKind(k) { return k === "club" ? "gig" : k === "bonus" ? "parkrun" : (KINDS[k] ? k : "other"); }
+function planKind(i) {
+  var hol = Math.floor(i / 7) < 2;
+  return ["A", hol ? "intervals" : "gig", "B", hol ? "easy" : "gig", (hol && CFG.bonusParkruns) ? "parkrun" : "rest", "parkrun", "long"][i % 7];
+}
+function kindTitle(k, i) {
+  if (k === "parkrun") { var d = dateAt(i); if (d.getMonth() === 11 && d.getDate() === 25) return "Christmas Day parkrun"; if (d.getMonth() === 0 && d.getDate() === 1) return "New Year’s Day parkrun"; }
+  return KINDS[k].title;
+}
+function typeOf(k) { return KINDS[k].type; }
+function tagFor(key) {
+  for (var s in STRENGTH) { var gs = STRENGTH[s]; for (var g = 0; g < gs.length; g++) { var i = gs[g].keys.indexOf(key); if (i >= 0) return "ABC"[g] + (gs[g].keys.length > 1 ? String(i + 1) : ""); } }
+  return "";
+}
+function tagHTML(key) { var t = tagFor(key); return t ? "<span class='etag'>" + t + "</span>" : ""; }
+function hintFor(k, w, planned) {
+  switch (k) {
+    case "A": return "Deadlift " + MAIN[w].sr;
+    case "B": return "Front squat " + MAIN[w].sr;
+    case "intervals": var b = band("intervals"); return "3×12 min" + (b ? " at " + bandText(b) : "") + ", r20";
+    case "easy": return planned ? "30 min easy, or rest" : "Steady, r18–20";
+    case "long": return LONG[w] + " min steady, then trunk circuit";
+    case "gig": return "On the water";
+    case "parkrun": return CFG.parkrunOptional ? "Optional, 5 km" : (w < 2 ? "Race one, jog the other" : "5 km");
+    case "other": return "Anything else";
+  }
+  return "";
+}
+function defSets(key, w) { return EX[key].main ? MAIN[w].sets : (w === 5 ? 2 : (EX[key].sets || 3)); }
+function exTarget(key, w) {
+  if (EX[key].main) return MAIN[w].note + (EX[key].note ? ". " + EX[key].note + "." : "");
+  return EX[key].target + (w === 5 ? ". Deload week: 2 sets." : "");
+}
+
+/* Erg targets from the 30-min test at r20: intervals at 80–86% of test watts, steady work at 69–77%. */
+function testSplit() { return state.test && state.test.d ? 1800 / state.test.d * 500 : null; }
+function splitAtPct(pct) { var s = testSplit(); if (!s) return null; return 500 * Math.cbrt(2.8 / (watts(s) * pct)); }
+function band(kind) {
+  var p = kind === "intervals" ? [0.86, 0.80] : [0.77, 0.69];
+  var lo = splitAtPct(p[0]), hi = splitAtPct(p[1]);
+  return lo ? {lo:Math.round(lo), hi:Math.round(hi)} : null;
+}
+function bandText(b) { return fmtTime(b.lo) + "–" + fmtTime(b.hi); }
+function ergCfg(kind, w) {
+  var b = band(kind), bt = b ? bandText(b) : "", lo = b ? b.lo : null, hi = b ? b.hi : null;
+  if (kind === "intervals") return {n:3, t:720, lo:lo, hi:hi, multi:true, target:(bt ? bt + " at r20" : "Steady-hard at r20") + ", 2 min easy between pieces"};
+  if (kind === "easy") return {n:1, t:1800, lo:lo, hi:hi, target:"Easy at r18–20" + (bt ? ", " + bt : "")};
+  return {n:1, t:LONG[w] * 60, lo:lo, hi:hi, hr:true, target:LONG[w] + " min at r18–20" + (bt ? ", " + bt : "") + ", talking pace"};
+}
+
+/* ---------- Dates ---------- */
+function pad(n) { return String(n).padStart(2, "0"); }
+function dateAt(i) { return new Date(2026, 11, 21 + i, 12); }
+function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+var START = dateAt(0);
+function fromIso(s) { var p = s.slice(0, 10).split("-").map(Number); return new Date(p[0], p[1] - 1, p[2], 12); }
+function idxOf(s) { return Math.round((fromIso(s) - START) / 86400000); }
+function dateOf(id) { return id.slice(0, 10); }
+function slotOf(id) { return id.length > 10 ? 2 : 1; }
+function todayIdx() { var n = new Date(); return Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate(), 12) - START) / 86400000); }
+function shortDate(d) { return d.getDate() + " " + MON[d.getMonth()]; }
+function longDate(d) { return DOWLONG[(d.getDay() + 6) % 7] + " " + d.getDate() + " " + MONLONG[d.getMonth()]; }
+
+/* ---------- Formatting and parsing ---------- */
+function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+function fmtNum(n) { return n == null ? "" : String(Math.round(n * 100) / 100); }
+function fmtM(n) { return Math.round(n).toLocaleString("en-GB"); }
+function fmtTime(sec) {
+  if (sec == null || !isFinite(sec)) return "";
+  sec = Math.round(sec);
+  var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  return h ? h + ":" + pad(m) + ":" + pad(s) : m + ":" + pad(s);
+}
+function fmtSplit(sec) {
+  if (sec == null || !isFinite(sec)) return "";
+  sec = Math.round(sec * 10) / 10;
+  var m = Math.floor(sec / 60), s = sec - m * 60;
+  return m + ":" + s.toFixed(1).padStart(4, "0");
+}
+function watts(split) { return 2.8 / Math.pow(split / 500, 3); }
+function numDec(v) { var s = String(v).trim().replace(",", "."); if (!s) return null; var n = Number(s); return isFinite(n) && n >= 0 ? n : undefined; }
+function numInt(v) { var s = String(v).trim().replace(/[\s,]/g, ""); if (!s) return null; var n = Number(s); return isFinite(n) && n >= 0 ? Math.round(n) : undefined; }
+function parts(v) { var s = String(v).trim(); if (!s) return null; var p = s.split(/[:.,\s]+/); for (var j = 0; j < p.length; j++) { if (!/^\d+$/.test(p[j])) return undefined; } return p.map(Number); }
+function parseTime(v) {
+  var p = parts(v); if (p == null || p === undefined) return p;
+  if (p.length === 1) return p[0] * 60;
+  if (p.length === 2) return p[1] < 60 ? p[0] * 60 + p[1] : undefined;
+  if (p.length === 3) return p[1] < 60 && p[2] < 60 ? p[0] * 3600 + p[1] * 60 + p[2] : undefined;
+  return undefined;
+}
+function parseSplit(v) {
+  var raw = String(v).trim().split(/[:.,\s]+/);
+  var p = parts(v); if (p == null || p === undefined) return p;
+  if (p.length === 1) return p[0] < 10 ? p[0] * 60 : p[0];
+  if (p.length === 2) return p[1] < 60 ? p[0] * 60 + p[1] : undefined;
+  if (p.length === 3) return p[1] < 60 ? p[0] * 60 + p[1] + p[2] / Math.pow(10, raw[2].length) : undefined;
+  return undefined;
+}
+function clone(o) { return o == null ? null : JSON.parse(JSON.stringify(o)); }
+
+/* ---------- State ---------- */
+var ti = todayIdx();
+var state = {
+  tab: "plan",
+  week: ti < 0 ? 0 : ti >= DAYS ? 5 : Math.floor(ti / 7),
+  logId: null,
+  sessions: {}, drafts: {},
+  seq: {}, saving: {}, timers: {},
+  mode: "connecting", canEdit: false, slow: false, error: null,
+  saveStatus: "", saveErr: "",
+  confirmRemove: null,
+  test: CFG.defaultTest ? {d:CFG.defaultTest} : null, editTest: false,
+  pc: {t:null, d:null, s:null, order:[], raw:{t:"", d:"", s:""}, calc:null}
+};
+var store = {
+  save: function () { return Promise.reject({code:"not_ready"}); },
+  remove: function () { return Promise.reject({code:"not_ready"}); },
+  saveSettings: function () { return Promise.reject({code:"not_ready"}); }
+};
+var app = document.getElementById("app");
+var slowTimer = setTimeout(function () { if (!state.canEdit && state.mode !== "local" && state.mode !== "memory") { state.slow = true; refresh(); } }, 10000);
+
+function getDoc(id) { return state.drafts[id] || state.sessions[id] || null; }
+function allDocs() { var o = {}, k; for (k in state.sessions) o[k] = state.sessions[k]; for (k in state.drafts) o[k] = state.drafts[k]; return o; }
+function kindAt(id, doc) {
+  doc = doc || getDoc(id);
+  if (doc && doc.kind) return normKind(doc.kind);
+  return slotOf(id) === 1 ? planKind(idxOf(id)) : "other";
+}
+function prevDocs(before) {
+  var all = allDocs();
+  return Object.keys(all).filter(function (k) { return k < before && all[k]; }).sort().reverse().map(function (k) { return [k, all[k]]; });
+}
+function setHas(s) { if (!s) return false; for (var k in s) { if (s[k] != null && s[k] !== "") return true; } return false; }
+function exKeys(k) { var out = []; (STRENGTH[k] || []).forEach(function (g) { out = out.concat(g.keys); }); return out; }
+function hasAny(doc) {
+  if (!doc) return false;
+  if (doc.done || doc.rested || doc.rpe != null || doc.dur != null || (doc.name && String(doc.name).trim())) return true;
+  if (doc.notes && String(doc.notes).trim()) return true;
+  if (Array.isArray(doc.trunk) && doc.trunk.some(Boolean)) return true;
+  if (doc.run && (doc.run.t || doc.run.e)) return true;
+  if (Array.isArray(doc.p) && doc.p.some(function (p) { return p && (p.d || p.r || p.hr || p.t); })) return true;
+  if (doc.ex) for (var k in doc.ex) { if (Array.isArray(doc.ex[k]) && doc.ex[k].some(setHas)) return true; }
+  return false;
+}
+function hasDataFor(doc, k) {
+  if (!doc || k === "rest") return false;
+  if (doc.rpe != null || (doc.notes && String(doc.notes).trim())) return true;
+  switch (typeOf(k)) {
+    case "strength": return !!doc.ex && exKeys(k).some(function (key) { return Array.isArray(doc.ex[key]) && doc.ex[key].some(setHas); });
+    case "erg": return !!(doc.rested || (Array.isArray(doc.p) && doc.p.some(function (p) { return p && (p.d || p.r || p.hr); })) || (k === "long" && Array.isArray(doc.trunk) && doc.trunk.some(Boolean)));
+    case "run": return !!(doc.run && (doc.run.t || doc.run.e));
+    case "gig": return !!(doc.done || doc.dur);
+    case "other": return !!(doc.done || doc.dur || (doc.name && String(doc.name).trim()));
+  }
+  return false;
+}
+function topSet(sets) {
+  if (!Array.isArray(sets)) return null;
+  var best = null;
+  sets.forEach(function (s) { if (s && s.kg != null && (!best || s.kg > best.kg || (s.kg === best.kg && (s.reps || 0) > (best.reps || 0)))) best = s; });
+  return best;
+}
+function summary(doc, k, i) {
+  if (!hasDataFor(doc, k)) return null;
+  var w = Math.floor(i / 7), t = typeOf(k);
+  if (t === "strength") {
+    var key = k === "A" ? "tbdl" : "fsq", top = topSet(doc.ex && doc.ex[key]);
+    return top ? EX[key].short + " " + fmtNum(top.kg) + " kg × " + (top.reps != null ? top.reps : "?") : "Logged";
+  }
+  if (t === "erg") {
+    if (doc.rested) return "Rested";
+    var cfg = ergCfg(k, w), tt = 0, dd = 0;
+    (doc.p || []).forEach(function (p) { if (p && p.d) { tt += p.t != null ? p.t : cfg.t; dd += p.d; } });
+    return dd ? fmtM(dd) + " m, " + fmtSplit(tt / dd * 500) + " average" : "Logged";
+  }
+  if (t === "run") { var r = doc.run || {}; return r.t ? fmtTime(r.t) + (r.e ? ", " + r.e.toLowerCase() : "") : "Logged"; }
+  var bits = [];
+  if (t === "gig") bits.push(doc.done ? "Rowed" : "Logged");
+  if (t === "other") bits.push(doc.name && String(doc.name).trim() ? String(doc.name).trim() : "Logged");
+  if (doc.dur) bits.push(doc.dur + " min");
+  if (doc.rpe != null) bits.push("effort " + fmtNum(doc.rpe));
+  return bits.join(", ");
+}
+
+/* ---------- Last time ---------- */
+function fmtSets(key, sets) {
+  var f = EX[key].f;
+  if (f.length === 1) { var k0 = f[0].k, u0 = k0 === "s" ? " s" : " reps"; return sets.map(function (s) { return (s[k0] != null ? s[k0] : "?") + u0; }).join(", "); }
+  if (key === "chin") return sets.map(function (s) { return (s.reps != null ? s.reps : "?") + " strict" + (s.neg ? " + " + s.neg + " neg" : ""); }).join(", ");
+  var b = f[1].k, unit = b === "m" ? " m" : "", kgu = f[0].label === "kg each" ? " kg each" : " kg";
+  var kgTxt = function (kg) { return kg == null ? "?" : fmtNum(kg); };
+  var same = sets.every(function (s) { return s.kg === sets[0].kg && s[b] === sets[0][b]; });
+  if (same) return sets.length + "×" + (sets[0][b] != null ? sets[0][b] : "?") + unit + " at " + kgTxt(sets[0].kg) + kgu;
+  return sets.map(function (s) { return kgTxt(s.kg) + " kg × " + (s[b] != null ? s[b] : "?") + unit; }).join(", ");
+}
+function lastEx(key, before) {
+  var list = prevDocs(before);
+  for (var j = 0; j < list.length; j++) {
+    var d = list[j][0], doc = list[j][1];
+    if (typeOf(kindAt(d, doc)) !== "strength") continue;
+    var a = doc.ex && doc.ex[key];
+    if (Array.isArray(a) && a.some(setHas)) return {date:dateOf(d), sets:a.filter(setHas)};
+  }
+  return null;
+}
+function lastErg(kind, before) {
+  var list = prevDocs(before);
+  for (var j = 0; j < list.length; j++) {
+    var d = list[j][0], doc = list[j][1];
+    if (kindAt(d, doc) !== kind || !Array.isArray(doc.p)) continue;
+    var cfg = ergCfg(kind, Math.floor(idxOf(d) / 7));
+    var ps = doc.p.filter(function (p) { return p && p.d; });
+    if (!ps.length) continue;
+    if (kind === "intervals") return {date:dateOf(d), text:ps.map(function (p) { return fmtM(p.d) + " m"; }).join(", "), pieces:doc.p};
+    var t = ps[0].t != null ? ps[0].t : cfg.t;
+    return {date:dateOf(d), text:fmtTime(t) + ", " + fmtM(ps[0].d) + " m, " + fmtSplit(t / ps[0].d * 500), pieces:doc.p};
+  }
+  return null;
+}
+function lastRun(before) {
+  var list = prevDocs(before);
+  for (var j = 0; j < list.length; j++) {
+    var d = list[j][0], doc = list[j][1];
+    if (kindAt(d, doc) === "parkrun" && doc.run && doc.run.t) return {date:dateOf(d), text:fmtTime(doc.run.t) + (doc.run.e ? ", " + doc.run.e.toLowerCase() : ""), t:doc.run.t};
+  }
+  return null;
+}
+function lastSimple(kind, before) {
+  var list = prevDocs(before);
+  for (var j = 0; j < list.length; j++) {
+    var d = list[j][0], doc = list[j][1];
+    if (kindAt(d, doc) === kind && hasDataFor(doc, kind)) return {date:dateOf(d), text:summary(doc, kind, idxOf(d))};
+  }
+  return null;
+}
+function lastLine(o) { return "<p class=\"last\">" + (o ? "Last time (" + esc(shortDate(fromIso(o.date))) + "): " + esc(o.text) : "Nothing logged yet.") + "</p>"; }
+
+/* ---------- Rendering ---------- */
+function render() {
+  document.querySelectorAll("#tabs button").forEach(function (b) {
+    if (b.dataset.tab === state.tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  if (state.logId) app.innerHTML = renderLog();
+  else if (state.tab === "progress") app.innerHTML = renderProgress();
+  else if (state.tab === "pace") app.innerHTML = renderPace();
+  else app.innerHTML = renderPlan();
+  if (state.logId) { updateOutputs(); renderStatus(); }
+}
+function refresh() {
+  var a = document.activeElement;
+  var focused = a && app.contains(a) && a.matches("input, textarea, select");
+  if (state.logId) { if (!state.drafts[state.logId] && !focused) render(); else renderStatus(); }
+  else if (state.tab !== "pace" && !focused) render();
+}
+function noticeHTML() {
+  var msg = "", cls = "notice";
+  if (state.error) { msg = "Your saved log can’t be reached right now. Reload the page to try again."; cls += " err"; }
+  else if (state.mode === "connecting" || (state.mode === "db" && !state.canEdit)) msg = state.slow ? "Can’t reach your saved log yet. It keeps trying, and logging unlocks once it loads." : "Loading your log…";
+  else if (state.mode === "local" && CFG.useClaude) msg = "Saving on this device only.";
+  else if (state.mode === "memory") msg = "This browser can’t save. Entries last until you close the page.";
+  return msg ? "<p class=\"" + cls + "\" role=\"status\">" + esc(msg) + "</p>" : "";
+}
+
+function rowHTML(id, i, t, w, count) {
+  var slot = slotOf(id), date = dateAt(i), plan = planKind(i), doc = getDoc(id), k = kindAt(id, doc);
+  var sum = summary(doc, k, i), changed = slot === 1 && k !== plan;
+  var cls = "day" + (i === t && slot === 1 ? " today" : "") + (sum ? " logged" : "") + (slot === 2 ? " second" : "") + (k === "rest" ? " rest" : "");
+  var dcol = slot === 2 ? "<span class='dd'></span>" : "<span class='dd'><span class='dn'>" + DOW[i % 7] + "</span><span class='dnum'>" + date.getDate() + "</span></span>";
+  var opts = ORDER.filter(function (o) { return slot === 1 || o !== "rest"; }).map(function (o) {
+    return "<option value='" + o + "'" + (o === k ? " selected" : "") + ">" + esc(kindTitle(o, i)) + "</option>";
+  }).join("");
+  if (slot === 1 && count < 2) opts += "<option value='__add'>＋ Add another session</option>";
+  if (slot === 2) opts += "<option value='__remove'>Remove this session</option>";
+  var label = (slot === 2 ? "Second session on " : "Session on ") + longDate(date);
+  var shown = k === "other" && doc && doc.name && String(doc.name).trim() ? String(doc.name).trim() : kindTitle(k, i);
+  var sel = "<span class='selwrap'><span class='kt'>" + esc(shown) + "</span><span class='car' aria-hidden='true'>▾</span><select class='ksel' data-id='" + id + "' aria-label='" + esc(label) + "'" + (state.canEdit ? "" : " disabled") + ">" + opts + "</select></span>";
+  var sub = sum || (changed ? "Planned: " + kindTitle(plan, i) : hintFor(k, w, slot === 1 && k === plan));
+  var mark = k === "rest" ? (i === t && slot === 1 ? "<span class='tag'>Today</span>" : "") :
+    sum ? "<span class='mark' aria-label='Logged'>✓</span>" : (i === t && slot === 1 ? "<span class='tag'>Today</span>" : "<span class='mark empty' aria-hidden='true'></span>");
+  var hit = k === "rest" ? "" : "<button type='button' class='rowhit' data-action='open' data-id='" + id + "' aria-label='" + esc("Log " + shown + ", " + longDate(date)) + "'></button>";
+  var confirm = state.confirmRemove === id ? "<div class='confirm' role='alert'><span>Remove this session and its entries?</span><button type='button' class='btn small' data-action='rmconfirm' data-id='" + id + "'>Remove</button><button type='button' class='btn small ghost' data-action='rmcancel'>Keep</button></div>" : "";
+  return "<li class='" + cls + "'>" + hit + dcol + "<span class='dw'><span class='kline'>" + sel + (changed ? "<span class='chg'>changed</span>" : "") + "</span><span class='ds'>" + esc(sub) + "</span></span>" + mark + confirm + "</li>";
+}
+function renderPlan() {
+  var t = todayIdx(), w = state.week, count;
+  if (t < 0) count = t === -1 ? "Starts tomorrow. Crew training starts 1 Feb." : "Starts in " + (-t) + " days. Crew training starts 1 Feb.";
+  else if (t < DAYS) count = "Day " + (t + 1) + " of 42. Crew training starts 1 Feb.";
+  else count = "Block complete.";
+  var weeks = "";
+  for (var j = 0; j < 6; j++) {
+    var isNow = t >= 0 && t < DAYS && Math.floor(t / 7) === j;
+    weeks += "<button type=\"button\" class=\"wkbtn" + (isNow ? " now" : "") + "\" data-action=\"week\" data-w=\"" + j + "\" aria-pressed=\"" + (j === w) + "\" aria-label=\"Week " + (j + 1) + (isNow ? ", this week" : "") + "\"><span class=\"n\">" + (j + 1) + "</span><span class=\"d\">" + esc(shortDate(dateAt(j * 7))) + "</span></button>";
+  }
+  var first = dateAt(w * 7), last = dateAt(w * 7 + 6);
+  var range = first.getMonth() === last.getMonth() ? first.getDate() + "–" + shortDate(last) : shortDate(first) + "–" + shortDate(last);
+  var sb = band("long");
+  var notes = [["Main lifts", MAIN[w].note], ["Long erg", LONG[w] + " min at r18–20" + (sb ? ", " + bandText(sb) : "")]];
+  if (w < 2) notes.push(["Club off", "Erg sessions replace the club rows on Tue and Thu."]);
+  if (w === 5) notes.push(["Deload", "Accessories 2 sets each. Arrive fresh for crew training on 1 Feb."]);
+  var rows = "";
+  for (var d = 0; d < 7; d++) {
+    var i = w * 7 + d, date = iso(dateAt(i)), ids = [date];
+    if (getDoc(date + "-2")) ids.push(date + "-2");
+    ids.forEach(function (id) { rows += rowHTML(id, i, t, w, ids.length); });
+  }
+  var needTest = !testSplit() || state.editTest;
+  return "<p class=\"count\">" + esc(count) + "</p>" +
+    "<div class=\"weeks\" role=\"group\" aria-label=\"Choose a week\">" + weeks + "</div>" +
+    "<div class=\"wkhead\"><h2>Week " + (w + 1) + "</h2><span class=\"range\">" + esc(range) + "</span></div>" +
+    "<dl class=\"wnotes\">" + notes.map(function (n) { return "<dt>" + esc(n[0]) + "</dt><dd>" + esc(n[1]) + "</dd>"; }).join("") + "</dl>" +
+    noticeHTML() +
+    (needTest ? targetsHTML(true) : "") +
+    "<p class=\"tip\">Tap a session’s name to change it or add another. Tap the rest of the row to log it.</p>" +
+    "<ul class=\"days\">" + rows + "</ul>" +
+    (needTest ? "" : targetsHTML(false)) +
+    (CFG.backup ? backupHTML() : "");
+}
+function targetsHTML(first) {
+  var s = testSplit();
+  if (!s || state.editTest) {
+    return "<section class=\"targets" + (first ? " first" : "") + "\"><h3>Your erg targets</h3><p class=\"tsub\">Enter the distance from your 30-min test at r20. Your splits for each erg session are worked out from it.</p>" +
+      "<div class=\"trow\"><label class=\"fld\"><input id=\"testIn\" inputmode=\"numeric\" autocomplete=\"off\" enterkeyhint=\"done\" placeholder=\"7500\" value=\"" + esc(state.test && state.test.d ? state.test.d : "") + "\" aria-label=\"30-min test distance in metres\"" + (state.canEdit ? "" : " disabled") + "><span class=\"u\">m</span></label>" +
+      "<button type=\"button\" class=\"btn\" data-action=\"savetest\"" + (state.canEdit ? "" : " disabled") + ">Set targets</button></div><p class=\"terr\" id=\"testErr\" role=\"alert\"></p></section>";
+  }
+  var b1 = band("intervals"), b2 = band("long");
+  return "<section class=\"targets\"><div class=\"thead\"><h3>Your erg targets</h3><button type=\"button\" class=\"link\" data-action=\"edittest\">Change test</button></div>" +
+    "<dl class=\"wnotes\"><dt>30-min test</dt><dd>" + esc(fmtM(state.test.d) + " m, " + fmtSplit(s)) + "</dd><dt>Erg intervals</dt><dd>" + esc(bandText(b1)) + " at r20</dd><dt>Steady</dt><dd>" + esc(bandText(b2)) + " at r18–20</dd></dl></section>";
+}
+function backupHTML() {
+  return "<section class=\"backup\"><h3>Your data</h3><p class=\"tsub\">Your log is saved in this browser on this phone only. Back it up now and then, and add this page to your Home Screen so the browser keeps it.</p>" +
+    "<div class=\"trow\"><button type=\"button\" class=\"btn ghost\" data-action=\"backup\">Back up log</button><label class=\"btn ghost\">Restore a backup<input type=\"file\" id=\"restoreIn\" class=\"vis-hidden\" accept=\"application/json,.json\"></label></div>" +
+    "<p class=\"tsub\" id=\"backupMsg\" role=\"status\"></p></section>";
+}
+
+function inputAttrs(path, val, im, label, ph) {
+  return "<input data-path=\"" + path + "\" inputmode=\"" + im + "\" autocomplete=\"off\" enterkeyhint=\"next\" value=\"" + esc(val) + "\" placeholder=\"" + esc(ph || "") + "\" aria-label=\"" + esc(label) + "\"" + (state.canEdit ? "" : " disabled") + ">";
+}
+function textAttrs(path, val, label, ph) {
+  return "<input data-path=\"" + path + "\" type=\"text\" autocomplete=\"off\" value=\"" + esc(val) + "\" placeholder=\"" + esc(ph || "") + "\" aria-label=\"" + esc(label) + "\"" + (state.canEdit ? "" : " disabled") + ">";
+}
+function dis() { return state.canEdit ? "" : " disabled"; }
+function exBlock(key, id, w) {
+  var e = EX[key], doc = getDoc(id) || {}, sets = (doc.ex && doc.ex[key]) || [];
+  var last = lastEx(key, id), n = Math.max(defSets(key, w), sets.length);
+  var lastText = last ? {date:last.date, text:fmtSets(key, last.sets)} : null;
+  var rows = "";
+  for (var j = 0; j < n; j++) {
+    var s = sets[j] || {}, ph = last ? (last.sets[j] || last.sets[last.sets.length - 1]) : {};
+    var cells = e.f.map(function (f) {
+      return "<label class=\"fld\">" + inputAttrs("ex." + key + "." + j + "." + f.k, s[f.k] != null ? fmtNum(s[f.k]) : "", f.im, "Set " + (j + 1) + " " + f.label, ph[f.k] != null ? fmtNum(ph[f.k]) : "") + "<span class=\"u\">" + esc(f.label) + "</span></label>";
+    });
+    rows += "<div class=\"set" + (e.f.length === 1 ? " one" : "") + "\"><span class=\"sn\">" + (j + 1) + "</span>" + cells.join("<span class=\"times\">×</span>") + "</div>";
+  }
+  var btns = "<div class=\"setbtns\"><button type=\"button\" class=\"link\" data-action=\"addset\" data-key=\"" + key + "\"" + dis() + ">Add set</button>" +
+    (n > defSets(key, w) ? "<button type=\"button\" class=\"link\" data-action=\"rmset\" data-key=\"" + key + "\"" + dis() + ">Remove last set</button>" : "") + "</div>";
+  return "<section class=\"ex" + (e.main ? " main" : "") + "\" data-key=\"" + key + "\"><h3>" + tagHTML(key) + esc(e.name) + "</h3><p class=\"target\">" + esc(exTarget(key, w)) + "</p>" + lastLine(lastText) + "<div class=\"sets\">" + rows + "</div>" + btns + "</section>";
+}
+function ergBlock(kind, id, w, planned) {
+  var cfg = ergCfg(kind, w), doc = getDoc(id) || {}, ps = doc.p || [], last = lastErg(kind, id);
+  var n = cfg.multi ? Math.max(cfg.n, ps.length) : 1;
+  var range = "";
+  if (cfg.lo) { var dLo = Math.round(cfg.t / cfg.hi * 500 / 10) * 10, dHi = Math.round(cfg.t / cfg.lo * 500 / 10) * 10; range = " About " + fmtM(dLo) + "–" + fmtM(dHi) + " m" + (cfg.multi ? " per 12-min piece" : " in " + fmtTime(cfg.t)) + "."; }
+  else range = " Set your 30-min test on the Plan tab to see your splits.";
+  var title = cfg.multi ? n + " pieces" : fmtTime(cfg.t) + " on the erg";
+  var html = "<section class=\"ex\"><h3>" + esc(title) + "</h3><p class=\"target\">" + esc(cfg.target + "." + range + (kind === "easy" && planned ? " Or take the rest." : "")) + "</p>" + lastLine(last);
+  for (var j = 0; j < n; j++) {
+    var p = ps[j] || {}, lp = last && last.pieces ? (last.pieces[j] || {}) : {};
+    html += "<div class=\"piece\">" + (cfg.multi ? "<h4>Piece " + (j + 1) + "</h4>" : "") + "<div class=\"grid2\">" +
+      "<label class=\"lf\"><span class=\"cap\">Time</span><span class=\"fld\">" + inputAttrs("p." + j + ".t", fmtTime(p.t != null ? p.t : cfg.t), "decimal", "Piece " + (j + 1) + " time", "") + "</span></label>" +
+      "<label class=\"lf\"><span class=\"cap\">Distance</span><span class=\"fld\">" + inputAttrs("p." + j + ".d", p.d != null ? p.d : "", "numeric", "Piece " + (j + 1) + " distance in metres", lp.d != null ? lp.d : "") + "<span class=\"u\">m</span></span></label>" +
+      "<label class=\"lf\"><span class=\"cap\">Rate</span><span class=\"fld\">" + inputAttrs("p." + j + ".r", p.r != null ? fmtNum(p.r) : "", "decimal", "Piece " + (j + 1) + " stroke rate", lp.r != null ? fmtNum(lp.r) : "") + "<span class=\"u\">spm</span></span></label>" +
+      (cfg.hr ? "<label class=\"lf\"><span class=\"cap\">Heart rate</span><span class=\"fld\">" + inputAttrs("p." + j + ".hr", p.hr != null ? p.hr : "", "numeric", "Average heart rate", lp.hr != null ? lp.hr : "") + "<span class=\"u\">bpm</span></span></label>" : "") +
+      "</div><div class=\"readout\" data-out=\"p." + j + "\"><span class=\"big\">–:––</span><span class=\"u\">/500 m</span><span class=\"w\"></span></div></div>";
+  }
+  if (cfg.multi) html += "<div class=\"setbtns\"><button type=\"button\" class=\"link\" data-action=\"addpiece\"" + dis() + ">Add piece</button>" + (n > cfg.n ? "<button type=\"button\" class=\"link\" data-action=\"rmpiece\"" + dis() + ">Remove last piece</button>" : "") + "</div>";
+  if (kind === "easy") html += "<div class=\"checks\"><label class=\"chk\"><input type=\"checkbox\" data-path=\"rested\"" + (doc.rested ? " checked" : "") + dis() + "> Rested instead</label></div>";
+  html += "</section>";
+  if (kind === "long") {
+    var tr = doc.trunk || [];
+    html += "<section class=\"ex\"><h3>Trunk circuit</h3><p class=\"target\">Curl-up, side plank, bird dog. 3 rounds, about 15 min.</p><div class=\"checks\">" +
+      [0, 1, 2].map(function (j) { return "<label class=\"chk\"><input type=\"checkbox\" data-path=\"trunk." + j + "\"" + (tr[j] ? " checked" : "") + dis() + "> Round " + (j + 1) + "</label>"; }).join("") + "</div></section>";
+  }
+  return html;
+}
+function runBlock(id, w) {
+  var doc = getDoc(id) || {}, r = doc.run || {}, last = lastRun(id);
+  var effs = ["Raced", "Steady", "Jogged"];
+  return "<section class=\"ex\"><h3>5 km</h3><p class=\"target\">" + esc(CFG.parkrunOptional ? "Optional. Your call on effort." : (w < 2 ? "Race one parkrun this week, jog the other." : "Your call on effort. Keep Monday’s deadlifts in mind.")) + "</p>" + lastLine(last) +
+    "<label class=\"lf\"><span class=\"cap\">Time</span><span class=\"fld\">" + inputAttrs("run.t", r.t != null ? fmtTime(r.t) : "", "decimal", "Parkrun time", last ? fmtTime(last.t) : "24.30") + "</span></label>" +
+    "<div class=\"readout\" data-out=\"run\"><span class=\"big\">–:––</span><span class=\"u\">per km</span></div>" +
+    "<p class=\"cap\" style=\"margin:16px 0 0\">Effort</p><div class=\"seg\" role=\"radiogroup\" aria-label=\"Effort\">" +
+    effs.map(function (e) { return "<label><input type=\"radio\" name=\"eff\" value=\"" + e + "\" data-path=\"run.e\"" + (r.e === e ? " checked" : "") + dis() + "><span>" + e + "</span></label>"; }).join("") +
+    "</div></section>";
+}
+function simpleBlock(kind, id) {
+  var doc = getDoc(id) || {};
+  var html = "<section class=\"ex\">";
+  if (kind === "gig") html += "<h3>On the water</h3>" + lastLine(lastSimple("gig", id));
+  else html += "<h3>What did you do?</h3>" + lastLine(lastSimple("other", id)) +
+    "<label class=\"lf\" style=\"margin-bottom:14px\"><span class=\"cap\">Session</span><span class=\"fld\">" + textAttrs("name", doc.name || "", "Session name", "e.g. Bike, Hyrox class") + "</span></label>";
+  html += "<div class=\"checks\" style=\"margin:0 0 14px\"><label class=\"chk\"><input type=\"checkbox\" data-path=\"done\"" + (doc.done ? " checked" : "") + dis() + "> " + (kind === "gig" ? "Rowed" : "Done") + "</label></div>" +
+    "<label class=\"lf\" style=\"max-width:200px\"><span class=\"cap\">Duration</span><span class=\"fld\">" + inputAttrs("dur", doc.dur != null ? doc.dur : "", "numeric", "Duration in minutes", kind === "gig" ? "75" : "45") + "<span class=\"u\">min</span></span></label></section>";
+  return html;
+}
+function commonBlock(doc) {
+  return "<section class=\"ex\">" +
+    "<label class=\"lf\" style=\"max-width:200px\"><span class=\"cap\">How hard, 1 to 10</span><span class=\"fld\">" + inputAttrs("rpe", doc.rpe != null ? fmtNum(doc.rpe) : "", "decimal", "How hard, 1 to 10", "") + "</span></label>" +
+    "<label class=\"lf\" style=\"margin-top:14px\"><span class=\"cap\">Notes</span><textarea class=\"notes-in\" data-path=\"notes\" rows=\"3\" aria-label=\"Notes\"" + dis() + ">" + esc(doc.notes || "") + "</textarea></label></section>";
+}
+function logTitle(id) {
+  var doc = getDoc(id), k = kindAt(id, doc), i = idxOf(id);
+  if (k === "other" && doc && doc.name && String(doc.name).trim()) return String(doc.name).trim();
+  return kindTitle(k, i);
+}
+function renderLog() {
+  var id = state.logId, i = idxOf(id), w = Math.floor(i / 7), doc = getDoc(id) || {}, k = kindAt(id, doc), t = typeOf(k);
+  var planned = slotOf(id) === 1 && k === planKind(i);
+  var html = "<div class=\"loghead\"><button type=\"button\" class=\"back\" data-action=\"back\">Back</button><div class=\"lh\"><h2>" + esc(logTitle(id)) + "</h2><p>" + esc(longDate(dateAt(i)) + ", week " + (w + 1) + (slotOf(id) === 2 ? ", second session" : "")) + "</p></div><span class=\"savestat\" id=\"savestat\" role=\"status\"></span></div>" +
+    "<div class=\"saveerr\" id=\"saveerr\" hidden><span id=\"saveerrtxt\"></span><button type=\"button\" class=\"link\" data-action=\"retry\">Try again</button></div>" +
+    (state.canEdit ? "" : noticeHTML());
+  if (t === "strength") html += STRENGTH[k].map(function (g, gi) {
+    return "<div class='pairhead'><span class='ptag'>" + "ABC"[gi] + "</span><span>" + esc(g.rest) + "</span></div>" + g.keys.map(function (key) { return exBlock(key, id, w); }).join("");
+  }).join("");
+  else if (t === "erg") html += ergBlock(k, id, w, planned);
+  else if (t === "run") html += runBlock(id, w);
+  else html += simpleBlock(k, id);
+  html += commonBlock(doc);
+  html += "<button type=\"button\" class=\"primary\" data-action=\"back\">Done</button>";
+  return html;
+}
+function updateOutputs() {
+  if (!state.logId) return;
+  var id = state.logId, i = idxOf(id), doc = getDoc(id) || {}, k = kindAt(id, doc);
+  app.querySelectorAll("[data-out]").forEach(function (el) {
+    var key = el.dataset.out, big = el.querySelector(".big"), wEl = el.querySelector(".w");
+    if (key === "run") { var t = doc.run && doc.run.t; big.textContent = t ? fmtTime(t / 5) : "–:––"; return; }
+    var j = +key.split(".")[1], cfg = ergCfg(k, Math.floor(i / 7)), p = (doc.p || [])[j] || {};
+    var tt = p.t != null ? p.t : cfg.t;
+    if (tt && p.d) { var sp = tt / p.d * 500; big.textContent = fmtSplit(sp); wEl.textContent = Math.round(watts(sp)) + " W"; }
+    else { big.textContent = "–:––"; wEl.textContent = ""; }
+  });
+  var h = app.querySelector(".lh h2"); if (h) h.textContent = logTitle(id);
+}
+function renderStatus() {
+  var el = document.getElementById("savestat");
+  if (el) { el.textContent = state.saveStatus; el.classList.toggle("err", state.saveStatus === "Not saved"); }
+  var box = document.getElementById("saveerr");
+  if (box) { box.hidden = !state.saveErr; document.getElementById("saveerrtxt").textContent = state.saveErr; }
+}
+
+/* Progress */
+function chartSVG(pts, opt) {
+  var W = 340, H = 150, L = 46, R = 10, T = 10, B = 22;
+  var ys = pts.map(function (p) { return p.y; });
+  var lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys);
+  if (hi - lo < opt.minSpan) { var c = (hi + lo) / 2; lo = c - opt.minSpan / 2; hi = c + opt.minSpan / 2; }
+  var padY = (hi - lo) * 0.12; lo -= padY; hi += padY;
+  var X = function (x) { return L + x / (DAYS - 1) * (W - L - R); };
+  var Y = function (y) { var f = (y - lo) / (hi - lo); return opt.invert ? T + f * (H - T - B) : H - B - f * (H - T - B); };
+  var g = "";
+  for (var j = 0; j < 3; j++) {
+    var v = lo + (hi - lo) * (j + 0.5) / 3, y = Y(v);
+    g += "<line class=\"grid\" x1=\"" + L + "\" x2=\"" + (W - R) + "\" y1=\"" + y.toFixed(1) + "\" y2=\"" + y.toFixed(1) + "\"/><text class=\"lbl\" x=\"" + (L - 6) + "\" y=\"" + (y + 3.5).toFixed(1) + "\" text-anchor=\"end\">" + esc(opt.fmt(v)) + "</text>";
+  }
+  for (var wk = 0; wk < 6; wk++) g += "<text class=\"lbl\" x=\"" + X(wk * 7).toFixed(1) + "\" y=\"" + (H - 6) + "\">" + esc(shortDate(dateAt(wk * 7))) + "</text>";
+  var d = pts.map(function (p, j) { return (j ? "L" : "M") + X(p.x).toFixed(1) + " " + Y(p.y).toFixed(1); }).join(" ");
+  var dots = pts.map(function (p) { return "<circle class=\"pt\" r=\"3.5\" cx=\"" + X(p.x).toFixed(1) + "\" cy=\"" + Y(p.y).toFixed(1) + "\"/>"; }).join("");
+  return "<svg viewBox=\"0 0 " + W + " " + H + "\" role=\"img\" aria-label=\"" + esc(opt.label) + "\">" + g + (pts.length > 1 ? "<path class=\"ln\" d=\"" + d + "\"/>" : "") + dots + "</svg>";
+}
+function chartCard(title, pts, opt) {
+  if (!pts.length) return "<section class=\"chart\"><div class=\"ch-head\"><h3>" + esc(title) + "</h3></div><p class=\"empty\">" + esc(opt.empty) + "</p></section>";
+  var first = pts[0], last = pts[pts.length - 1], sub = opt.sub;
+  if (pts.length > 1) sub += " " + opt.delta(first, last, shortDate(fromIso(first.d)));
+  return "<section class=\"chart\"><div class=\"ch-head\"><h3>" + esc(title) + "</h3><p class=\"ch-val\">" + esc(opt.fmtVal(last.y)) + "</p></div><p class=\"ch-sub\">" + esc(sub) + "</p>" + chartSVG(pts, opt) + "</section>";
+}
+function renderProgress() {
+  var all = allDocs(), ids = Object.keys(all).filter(function (d) { var x = idxOf(d); return ID_RE.test(d) && x >= 0 && x < DAYS; }).sort();
+  var lift = function (key) { return ids.filter(function (d) { return typeOf(kindAt(d, all[d])) === "strength"; }).map(function (d) { var top = topSet(all[d].ex && all[d].ex[key]); return top ? {x:idxOf(d), y:top.kg, d:d} : null; }).filter(Boolean); };
+  var steady = ids.filter(function (d) { var k = kindAt(d, all[d]); return k === "long" || k === "easy"; }).map(function (d) {
+    var k = kindAt(d, all[d]), p = Array.isArray(all[d].p) && all[d].p[0];
+    if (!p || !p.d) return null;
+    var t = p.t != null ? p.t : ergCfg(k, Math.floor(idxOf(d) / 7)).t;
+    return {x:idxOf(d), y:t / p.d * 500, d:d};
+  }).filter(Boolean);
+  var runs = ids.filter(function (d) { return kindAt(d, all[d]) === "parkrun"; }).map(function (d) { var r = all[d].run; return r && r.t ? {x:idxOf(d), y:r.t, d:d} : null; }).filter(Boolean);
+  var liftOpt = function (name) {
+    return {minSpan:10, fmt:function (v) { return fmtNum(Math.round(v)); }, fmtVal:function (v) { return fmtNum(v) + " kg"; }, label:name + " top set by session", empty:"Log a set to see your " + name.toLowerCase() + " here.", sub:"Top set each session.",
+      delta:function (a, b, sd) { var df = b.y - a.y; return df > 0 ? "Up " + fmtNum(df) + " kg since " + sd + "." : df < 0 ? "Down " + fmtNum(-df) + " kg since " + sd + "." : "Same as " + sd + "."; }};
+  };
+  return "<h2 class=\"vh\">Progress</h2><p class=\"lead\">Six weeks, 21 Dec to 31 Jan.</p>" +
+    chartCard("Deadlift", lift("tbdl"), liftOpt("Deadlift")) +
+    chartCard("Front squat", lift("fsq"), liftOpt("Front squat")) +
+    chartCard("Steady erg split", steady, {minSpan:4, invert:true, fmt:fmtSplit, fmtVal:fmtSplit, label:"Steady and long erg average split by session", empty:"Log a steady or long erg to see your split here.", sub:"Average per 500 m on steady and long ergs. Faster is higher.",
+      delta:function (a, b, sd) { var df = a.y - b.y; return Math.abs(df) < 0.05 ? "Same as " + sd + "." : Math.abs(df).toFixed(1) + " s " + (df > 0 ? "faster" : "slower") + " than " + sd + "."; }}) +
+    chartCard("Parkrun", runs, {minSpan:60, invert:true, fmt:fmtTime, fmtVal:fmtTime, label:"Parkrun times", empty:"Log a parkrun time to see it here.", sub:"Every parkrun, raced or not. Faster is higher.",
+      delta:function (a, b, sd) { var df = Math.round(a.y - b.y); return df === 0 ? "Same as " + sd + "." : Math.abs(df) + " s " + (df > 0 ? "faster" : "slower") + " than " + sd + "."; }});
+}
+
+/* Pace calculator */
+function renderPace() {
+  var pc = state.pc;
+  var fld = function (f, label, ph, unit) {
+    return "<label class=\"lf\"><span class=\"cap\">" + label + "</span><span class=\"fld\"><input data-pc=\"" + f + "\" inputmode=\"decimal\" autocomplete=\"off\" value=\"" + esc(pc.raw[f]) + "\" placeholder=\"" + ph + "\" aria-label=\"" + label + "\"" + (pc.calc === f ? " class=\"calc\"" : "") + ">" + (unit ? "<span class=\"u\">" + unit + "</span>" : "") + "</span></label>";
+  };
+  return "<h2 class=\"vh\">Pace</h2><p class=\"lead\">Fill in any two of time, distance and split. Type 24.30 for 24:30 and 2.05.4 for 2:05.4.</p>" +
+    "<div class=\"pc\">" + fld("t", "Time", "30.00", "") + fld("d", "Distance", "7500", "m") + fld("s", "Split", "2.00.0", "/500 m") + "</div>" +
+    "<div class=\"pcout\"><div><span class=\"big\" id=\"pcW\">–</span><span class=\"cap\">watts</span></div><div><span class=\"big\" id=\"pcK\">–</span><span class=\"cap\">per km</span></div></div>";
+}
+function pcInput(el) {
+  var f = el.dataset.pc, pc = state.pc;
+  var v = f === "t" ? parseTime(el.value) : f === "d" ? numInt(el.value) : parseSplit(el.value);
+  el.toggleAttribute("aria-invalid", v === undefined);
+  el.classList.remove("calc");
+  if (pc.calc === f) pc.calc = null;
+  pc.raw[f] = el.value;
+  pc[f] = v ? v : null;
+  pc.order = pc.order.filter(function (x) { return x !== f; });
+  if (pc[f] != null) pc.order.unshift(f);
+  pc.order = pc.order.slice(0, 2);
+  if (pc.order.length === 2) {
+    var m = ["t", "d", "s"].filter(function (x) { return pc.order.indexOf(x) < 0; })[0], r;
+    if (m === "s") r = pc.t / pc.d * 500; else if (m === "d") r = pc.t / pc.s * 500; else r = pc.d / 500 * pc.s;
+    pc[m] = r;
+    var txt = m === "s" ? fmtSplit(r) : m === "d" ? String(Math.round(r)) : fmtTime(r);
+    pc.raw[m] = txt; pc.calc = m;
+    var inp = app.querySelector("[data-pc=\"" + m + "\"]");
+    if (inp) { inp.value = txt; inp.classList.add("calc"); inp.removeAttribute("aria-invalid"); }
+  }
+  updatePc();
+}
+function updatePc() {
+  var pc = state.pc, wEl = document.getElementById("pcW"), kEl = document.getElementById("pcK");
+  if (!wEl) return;
+  var split = pc.s || (pc.t && pc.d ? pc.t / pc.d * 500 : null);
+  wEl.textContent = split ? String(Math.round(watts(split))) : "–";
+  kEl.textContent = split ? fmtTime(split * 2) : "–";
+}
+
+/* ---------- Editing ---------- */
+function ensureDraft(id) {
+  if (!state.drafts[id]) state.drafts[id] = clone(state.sessions[id]) || {date:dateOf(id), kind:kindAt(id)};
+  if (slotOf(id) === 2) state.drafts[id].slot = 2;
+  return state.drafts[id];
+}
+function setField(id, path, el) {
+  var d = ensureDraft(id), p = path.split("."), val = el.type === "checkbox" ? el.checked : el.value, v, bad = false;
+  switch (p[0]) {
+    case "ex": {
+      var key = p[1], j = +p[2], f = p[3];
+      d.ex = d.ex || {};
+      var arr = (d.ex[key] || []).slice();
+      while (arr.length <= j) arr.push({});
+      v = f === "kg" ? numDec(val) : numInt(val);
+      bad = v === undefined;
+      var s = Object.assign({}, arr[j]); s[f] = bad ? null : v; arr[j] = s;
+      d.ex[key] = arr;
+      break;
+    }
+    case "p": {
+      var jj = +p[1], ff = p[2];
+      d.p = (d.p || []).slice();
+      while (d.p.length <= jj) d.p.push({});
+      v = ff === "t" ? parseTime(val) : ff === "d" || ff === "hr" ? numInt(val) : numDec(val);
+      bad = v === undefined;
+      var q = Object.assign({}, d.p[jj]); q[ff] = bad ? null : v; d.p[jj] = q;
+      break;
+    }
+    case "run":
+      d.run = Object.assign({}, d.run);
+      if (p[1] === "t") { v = parseTime(val); bad = v === undefined; d.run.t = bad ? null : v; } else d.run.e = val;
+      break;
+    case "trunk": { var t = (d.trunk || [false, false, false]).slice(); t[+p[1]] = !!val; d.trunk = t; break; }
+    case "rpe": v = numDec(val); bad = v === undefined; d.rpe = bad ? null : v; break;
+    case "dur": v = numInt(val); bad = v === undefined; d.dur = bad ? null : v; break;
+    case "name": d.name = val; break;
+    case "notes": d.notes = val; break;
+    case "done": d.done = !!val; break;
+    case "rested": d.rested = !!val; break;
+  }
+  if (el.type !== "checkbox" && el.type !== "radio") el.toggleAttribute("aria-invalid", bad);
+}
+function changeSets(key, delta) {
+  var id = state.logId, w = Math.floor(idxOf(id) / 7), def = defSets(key, w);
+  var d = ensureDraft(id); d.ex = d.ex || {};
+  var arr = (d.ex[key] || []).slice(), shown = Math.max(def, arr.length);
+  if (delta > 0) { while (arr.length < shown + 1) arr.push({}); }
+  else { if (shown <= def) return; arr.length = shown - 1; }
+  d.ex[key] = arr;
+  scheduleSave(id);
+  var sec = app.querySelector(".ex[data-key=\"" + key + "\"]");
+  if (sec) sec.outerHTML = exBlock(key, id, w);
+}
+function changePieces(delta) {
+  var id = state.logId, w = Math.floor(idxOf(id) / 7), k = kindAt(id), cfg = ergCfg(k, w);
+  var d = ensureDraft(id), arr = (d.p || []).slice(), shown = Math.max(cfg.n, arr.length);
+  if (delta > 0) { while (arr.length < shown + 1) arr.push({}); }
+  else { if (shown <= cfg.n) return; arr.length = shown - 1; }
+  d.p = arr;
+  scheduleSave(id);
+  var y = window.scrollY; render(); window.scrollTo(0, y);
+}
+function onKindChange(el) {
+  var id = el.dataset.id, v = el.value, date = dateOf(id);
+  if (!state.canEdit) { render(); return; }
+  if (v === "__add") {
+    var id2 = date + "-2", d2 = ensureDraft(id2);
+    d2.kind = "other"; d2.slot = 2;
+    scheduleSave(id2, true); render();
+    var s2 = app.querySelector(".ksel[data-id=\"" + id2 + "\"]"); if (s2) s2.focus();
+    return;
+  }
+  if (v === "__remove") {
+    if (hasAny(getDoc(id))) { state.confirmRemove = id; render(); }
+    else removeSession(id);
+    return;
+  }
+  var d = ensureDraft(id); d.kind = v;
+  scheduleSave(id, true); render();
+}
+function removeSession(id) {
+  clearTimeout(state.timers[id]); delete state.timers[id];
+  delete state.drafts[id]; delete state.sessions[id];
+  state.confirmRemove = null;
+  if (state.logId === id) state.logId = null;
+  render();
+  store.remove(id).catch(function () { setStatus("Not saved", "The session couldn’t be removed. Reload and try again."); });
+}
+
+/* ---------- Saving ---------- */
+function setStatus(s, err) { state.saveStatus = s; state.saveErr = err || ""; renderStatus(); }
+function scheduleSave(id, now) {
+  state.seq[id] = (state.seq[id] || 0) + 1;
+  clearTimeout(state.timers[id]);
+  state.timers[id] = setTimeout(function () { saveNow(id); }, now ? 0 : 800);
+  if (state.saveStatus !== "Not saved") setStatus("Editing");
+}
+function flushAll() { Object.keys(state.timers).forEach(function (d) { saveNow(d); }); }
+function saveNow(id) {
+  clearTimeout(state.timers[id]); delete state.timers[id];
+  if (!state.drafts[id] || state.saving[id]) return;
+  state.saving[id] = true;
+  var seq = state.seq[id], body = clone(state.drafts[id]);
+  body.date = dateOf(id); body.kind = body.kind || kindAt(id); body.updatedAt = new Date().toISOString();
+  if (slotOf(id) === 2) body.slot = 2;
+  setStatus("Saving…");
+  store.save(id, body).then(function () {
+    if (state.seq[id] === seq) { state.sessions[id] = body; delete state.drafts[id]; }
+    setStatus(state.mode === "memory" ? "Kept for now" : "Saved");
+  }, function (e) {
+    var code = e && e.code, msg = "Your entries are still on screen.";
+    if (code === "quota_exceeded") msg = "The log is full, so this session didn’t save.";
+    else if (code === "invalid_argument" || code === "not_granted") msg = "This view can’t save to your log.";
+    else if (state.mode === "local") msg = "This device’s storage refused the save.";
+    setStatus("Not saved", msg);
+  }).then(function () {
+    state.saving[id] = false;
+    if (state.drafts[id] && state.seq[id] !== seq && !state.timers[id]) saveNow(id);
+  });
+}
+function retryAll() { Object.keys(state.drafts).forEach(function (d) { state.seq[d] = (state.seq[d] || 0) + 1; saveNow(d); }); }
+
+/* Targets, backup */
+function saveTest() {
+  var el = document.getElementById("testIn"), err = document.getElementById("testErr");
+  var d = numInt(el.value);
+  if (!d || d < 4000 || d > 12000) { err.textContent = "Enter the metres from your 30-min test, between 4,000 and 12,000."; el.focus(); return; }
+  state.test = {d:d}; state.editTest = false;
+  render();
+  store.saveSettings({test:state.test}).catch(function () { var e2 = document.getElementById("testErr"); state.editTest = true; render(); e2 = document.getElementById("testErr"); if (e2) e2.textContent = "Couldn’t save your test. Try again."; });
+}
+function backup() {
+  flushAll();
+  var data = {v:2, app:"winter-block", sessions:allDocs(), test:state.test};
+  var blob = new Blob([JSON.stringify(data, null, 1)], {type:"application/json"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "winter-block-log-" + iso(new Date()) + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  var m = document.getElementById("backupMsg"); if (m) m.textContent = "Backup downloaded. Keep the file somewhere safe, such as your email or cloud storage.";
+}
+function restore(input) {
+  var file = input.files && input.files[0], msg = document.getElementById("backupMsg");
+  if (!file) return;
+  file.text().then(function (txt) {
+    var o = JSON.parse(txt);
+    if (!o || typeof o.sessions !== "object" || o.sessions === null) throw new Error("bad");
+    var next = {}, n = 0;
+    Object.keys(o.sessions).forEach(function (k) { if (ID_RE.test(k) && o.sessions[k] && typeof o.sessions[k] === "object") { next[k] = o.sessions[k]; n++; } });
+    if (!window.confirm("Replace the log on this phone with the " + n + " sessions in this backup?")) { input.value = ""; return; }
+    state.sessions = next; state.drafts = {};
+    if (o.test && o.test.d) state.test = {d:+o.test.d};
+    localWrite(); render();
+    var m = document.getElementById("backupMsg"); if (m) m.textContent = "Restored " + n + " sessions.";
+  }).catch(function () {
+    input.value = "";
+    if (msg) msg.textContent = "That file isn’t a backup from this log. Choose the .json file made by Back up log.";
+  });
+}
+
+/* ---------- Stores ---------- */
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function localWrite(sessions) {
+  if (state.mode === "memory") return;
+  localStorage.setItem(CFG.storeKey, JSON.stringify({v:2, sessions:sessions || state.sessions, test:state.test}));
+}
+function startLocal() {
+  state.mode = "local";
+  try {
+    var raw = localStorage.getItem(CFG.storeKey);
+    if (raw) { var o = JSON.parse(raw); if (o && o.sessions && typeof o.sessions === "object") state.sessions = o.sessions; if (o && o.test && o.test.d) state.test = {d:+o.test.d}; }
+  } catch (e) { state.mode = "memory"; }
+  var wrap = function (fn) { try { fn(); return Promise.resolve(); } catch (e) { return Promise.reject(e); } };
+  store.save = function (id, body) { return wrap(function () { var all = Object.assign({}, state.sessions); all[id] = body; localWrite(all); }); };
+  store.remove = function () { return wrap(function () { localWrite(); }); };
+  store.saveSettings = function () { return wrap(function () { localWrite(); }); };
+  state.canEdit = true; state.slow = false; clearTimeout(slowTimer);
+  refresh();
+}
+function startDb(db, uid) {
+  state.mode = "db";
+  var col = db.collection("data/users/" + uid);
+  var retry = function (fn) { return fn().catch(function (e) { if (e && e.code === "unavailable") return sleep(400 + Math.random() * 800).then(fn); throw e; }); };
+  store.save = function (id, body) { var ref = col.doc(id); return retry(function () { return ref.set(body); }); };
+  store.remove = function (id) { var ref = col.doc(id); return retry(function () { return ref.delete(); }); };
+  store.saveSettings = function (s) { var ref = col.doc("settings"); return retry(function () { return ref.set(s); }); };
+  refresh();
+  col.onSnapshot(function (snap) {
+    var next = {}, settings = null;
+    snap.docs.forEach(function (d) {
+      if (!d.exists) return;
+      if (d.id === "settings") settings = d.data();
+      else if (ID_RE.test(d.id)) next[d.id] = clone(d.data());
+    });
+    state.sessions = next;
+    if (settings && settings.test && settings.test.d) state.test = {d:+settings.test.d};
+    else if (!settings && CFG.defaultTest) state.test = {d:CFG.defaultTest};
+    var unlock = !snap.metadata.fromCache && !state.canEdit;
+    if (!snap.metadata.fromCache) { state.canEdit = true; state.slow = false; clearTimeout(slowTimer); }
+    if (unlock) render(); else refresh();
+  }, function (e) {
+    state.error = e || {code:"unavailable"}; state.canEdit = false; clearTimeout(slowTimer);
+    render();
+  });
+}
+function initStore() {
+  var c = window.claude;
+  if (!CFG.useClaude || !c || typeof c.use !== "function") { startLocal(); return; }
+  var db = null;
+  c.use("db").catch(function () { return null; }).then(function (d) {
+    db = d;
+    if (!db) return null;
+    return c.use("user").catch(function () { return null; });
+  }).then(function (user) {
+    if (!db || !user) return null;
+    return user.id().catch(function () { return null; });
+  }).then(function (uid) {
+    if (db && uid) startDb(db, uid); else startLocal();
+  }, function () { startLocal(); });
+}
+
+/* ---------- Events ---------- */
+function openLog(id) { state.logId = id; state.confirmRemove = null; state.saveStatus = ""; state.saveErr = ""; render(); window.scrollTo(0, 0); }
+function closeLog() {
+  var id = state.logId, i = idxOf(id);
+  if (state.timers[id]) saveNow(id);
+  state.logId = null; state.week = Math.floor(i / 7); render();
+  var row = app.querySelector(".rowhit[data-id=\"" + id + "\"]");
+  if (row) { row.scrollIntoView({block:"center"}); row.focus({preventScroll:true}); }
+}
+app.addEventListener("click", function (e) {
+  var b = e.target.closest("[data-action]"); if (!b) return;
+  var a = b.dataset.action;
+  if (a === "week") { state.week = +b.dataset.w; state.confirmRemove = null; render(); }
+  else if (a === "open") openLog(b.dataset.id);
+  else if (a === "back") closeLog();
+  else if ((a === "addset" || a === "rmset") && state.canEdit) changeSets(b.dataset.key, a === "addset" ? 1 : -1);
+  else if ((a === "addpiece" || a === "rmpiece") && state.canEdit) changePieces(a === "addpiece" ? 1 : -1);
+  else if (a === "rmconfirm") removeSession(b.dataset.id);
+  else if (a === "rmcancel") { state.confirmRemove = null; render(); }
+  else if (a === "retry") retryAll();
+  else if (a === "savetest") saveTest();
+  else if (a === "edittest") { state.editTest = true; render(); var t = document.getElementById("testIn"); if (t) t.focus(); }
+  else if (a === "backup") backup();
+});
+app.addEventListener("keydown", function (e) {
+  if (e.target.id === "testIn" && e.key === "Enter") { e.preventDefault(); saveTest(); }
+});
+app.addEventListener("input", function (e) {
+  var el = e.target;
+  if (el.dataset.pc) { pcInput(el); return; }
+  if (!el.dataset.path || !state.logId || !state.canEdit) return;
+  if (el.type === "checkbox" || el.type === "radio") return;
+  setField(state.logId, el.dataset.path, el); updateOutputs(); scheduleSave(state.logId);
+});
+app.addEventListener("change", function (e) {
+  var el = e.target;
+  if (el.id === "restoreIn") { restore(el); return; }
+  if (el.classList.contains("ksel")) { onKindChange(el); return; }
+  if (!el.dataset.path || !state.logId || !state.canEdit) return;
+  if (el.type !== "checkbox" && el.type !== "radio") return;
+  setField(state.logId, el.dataset.path, el); scheduleSave(state.logId);
+});
+app.addEventListener("focusout", function (e) {
+  if (e.target.dataset && e.target.dataset.path && state.logId && state.timers[state.logId]) saveNow(state.logId);
+});
+document.getElementById("tabs").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-tab]"); if (!b) return;
+  if (state.logId) { if (state.timers[state.logId]) saveNow(state.logId); state.logId = null; }
+  state.confirmRemove = null;
+  state.tab = b.dataset.tab; render(); window.scrollTo(0, 0);
+  if (state.tab === "pace") updatePc();
+});
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") flushAll(); });
+window.addEventListener("pagehide", flushAll);
+
+render();
+initStore();
+})();
+
+</script>
+<script>if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }</script>
+</body>
+</html>
