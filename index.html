@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Winter block: crew log</title>
+<title>Catch</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Winter block">
+<meta name="apple-mobile-web-app-title" content="Catch">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#E8EDEF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0A1620" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="stylesheet" href="board.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -46,12 +47,23 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .wrap{max-width:560px;margin:0 auto;padding:0 18px calc(88px + env(safe-area-inset-bottom,0px))}
-claude-header{display:flex;align-items:center;gap:12px;min-height:52px;padding-top:6px}
+.wrap>header{display:flex;align-items:center;gap:12px;min-height:52px;padding-top:6px}
 .apptitle{font:600 22px/1 var(--cond);margin:0;flex:1;letter-spacing:.01em}
 
 /* Plan */
-.count{margin:4px 0 14px;color:var(--muted);font-size:15px}
-.weeks{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:22px}
+.count{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin:4px 0 12px;color:var(--muted);font-size:14.5px}
+.race{color:var(--ink);font-size:15px}
+.rnum{font:700 22px/1 var(--cond);color:var(--accent-ink)}
+.blocks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.blkbtn{appearance:none;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:8px 10px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:52px}
+.blkbtn .bn{font:600 17px/1.1 var(--cond)}
+.blkbtn .bd{font-size:12px;color:var(--muted)}
+.blkbtn[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.rangeseg{display:flex;gap:6px;margin:4px 0 8px}
+.segbtn{flex:1;appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:9px 6px;font-weight:600;font-size:14.5px;cursor:pointer}
+.segbtn[aria-pressed="true"]{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+.weeks{display:grid;gap:6px;margin:0 -18px 22px;padding:2px 18px 4px;overflow-x:auto;scroll-padding:0 18px;scrollbar-width:none}
+.weeks::-webkit-scrollbar{display:none}
 .wkbtn{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:8px 0 7px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;position:relative;min-height:56px}
 .wkbtn .n{font:700 24px/1 var(--cond)}
 .wkbtn .d{font-size:11.5px;color:var(--muted);white-space:nowrap}
@@ -191,46 +203,55 @@ claude-header{display:flex;align-items:center;gap:12px;min-height:52px;padding-t
 
 /* Tabs */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);display:flex;justify-content:center}
+.tabs[hidden],.tabs button[hidden]{display:none}
 .tabs button{flex:1;max-width:187px;appearance:none;background:none;border:0;height:56px;font-weight:600;font-size:15px;color:var(--muted);position:relative;cursor:pointer}
 .tabs button[aria-current="page"]{color:var(--ink)}
 .tabs button[aria-current="page"]::before{content:"";position:absolute;top:0;left:26%;right:26%;height:3px;background:var(--accent);border-radius:0 0 2px 2px}
 @media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important}}
 
-.apphead{display:flex;align-items:center;gap:12px;min-height:52px;padding-top:6px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="apphead"><h1 class="apptitle">Winter block</h1></header>
+  <header><h1 class="apptitle">Catch</h1><span class="savestat" id="shareStat"></span></header>
   <main id="app" aria-live="polite"></main>
 </div>
 <nav class="tabs" id="tabs" aria-label="Sections">
   <button type="button" data-tab="plan" aria-current="page">Plan</button>
   <button type="button" data-tab="progress">Progress</button>
+  <button type="button" data-tab="crew" id="crewTab" hidden>Crew</button>
   <button type="button" data-tab="pace">Pace</button>
 </nav>
+<script src="config.js"></script>
+<script src="sync.js"></script>
+<script src="board.js"></script>
 <script>
 (function () {
 "use strict";
-var CFG = {"variant": "crew", "storeKey": "crew-winter-block-v1", "useClaude": false, "defaultTest": null, "bonusParkruns": false, "parkrunOptional": true, "backup": true};
+var CFG = {"variant":"crew","storeKey":"crew-winter-block-v1","useClaude":false,"defaultTest":null,"bonusParkruns":false,"parkrunOptional":true,"backup":true};
 
 /* ---------- Plan data ---------- */
-var DAYS = 42;
 var MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 var MONLONG = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 var DOW = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 var DOWLONG = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 var ID_RE = /^\d{4}-\d{2}-\d{2}(-2)?$/;
 
-var MAIN = [
-  {sets:3, sr:"3×6", note:"3×6, easy: find your working weights"},
-  {sets:3, sr:"3×6", note:"3×6, add 5–10 kg"},
-  {sets:4, sr:"4×5", note:"4×5, 2–3 reps left in the tank"},
-  {sets:4, sr:"4×5", note:"4×5, add 2.5–5 kg"},
-  {sets:5, sr:"5×3", note:"5×3, heaviest week, 1–2 reps left"},
-  {sets:2, sr:"2×5", note:"2×5 at your 4 Jan weight (deload)"}
+/* Blocks run back to back from Mon 21 Dec 2026. start = day index of the block's first Monday. */
+var BLOCKS = [
+  {id:"winter", name:"Winter strength", start:0, weeks:4, acc:3, long:[40,45,50,55],
+   main:[{sets:3, sr:"3×6", note:"3×6, easy: find your working weights"},
+         {sets:3, sr:"3×6", note:"3×6, add 5–10 kg"},
+         {sets:4, sr:"4×5", note:"4×5, 2–3 reps left in the tank"},
+         {sets:5, sr:"5×3", note:"5×3, heaviest week, 1–2 reps left"}]},
+  {id:"scilly", name:"Scillies training", start:28, weeks:15, acc:3, long:[50], placeholder:true,
+   main:[{sets:3, sr:"3×5", note:"3×5, 2–3 reps left in the tank"}]}
 ];
-var LONG = [40,45,50,55,60,40];
+var DAYS = BLOCKS[BLOCKS.length - 1].start + BLOCKS[BLOCKS.length - 1].weeks * 7;
+var RACE_IDX = 131; /* Sat 1 May 2027 */
+function blockAt(i) { for (var b = BLOCKS.length - 1; b > 0; b--) { if (i >= BLOCKS[b].start) return b; } return 0; }
+function weekIn(i) { return Math.floor((i - BLOCKS[blockAt(i)].start) / 7); }
+function presc(i) { var B = BLOCKS[blockAt(i)], w = weekIn(i); return {B:B, w:w, main:B.main[Math.min(w, B.main.length - 1)], long:B.long[Math.min(w, B.long.length - 1)]}; }
 
 var F = {
   kg:{k:"kg", label:"kg", im:"decimal"},
@@ -251,7 +272,7 @@ var EX = {
   fsq:{name:"Front squat", short:"Front squat", main:true, f:[F.kg, F.reps]},
   pallof:{name:"Pallof press", target:"3×10 each side, band tied to the rack", f:[F.each]},
   rdl:{name:"Romanian deadlift", target:"3×8", f:[F.kg, F.reps]},
-  csrow:{name:"Chest-supported dumbbell row", target:"3×8, chest on an incline bench", f:[F.kge, F.reps]},
+  csrow:{name:"Single-arm dumbbell row", target:"3×8 each side, free hand on the bench, flat back", f:[F.kg, F.each]},
   splank:{name:"Side plank", target:"3 rounds: 30 s left, then straight into 30 s right", f:[F.sec]}
 };
 var STRENGTH = {
@@ -277,9 +298,11 @@ var ORDER = ["A","B","intervals","easy","long","gig","parkrun","other","rest"];
 
 function normKind(k) { return k === "club" ? "gig" : k === "bonus" ? "parkrun" : (KINDS[k] ? k : "other"); }
 function planKind(i) {
-  var hol = Math.floor(i / 7) < 2;
-  return ["A", hol ? "intervals" : "gig", "B", hol ? "easy" : "gig", (hol && CFG.bonusParkruns) ? "parkrun" : "rest", "parkrun", "long"][i % 7];
+  var P = presc(i), dow = i % 7;
+  if (P.B.id === "winter") { var hol = P.w < 2; return ["A", hol ? "intervals" : "gig", "B", hol ? "easy" : "gig", (hol && CFG.bonusParkruns) ? "parkrun" : "rest", "parkrun", "long"][dow]; }
+  return ["A", "gig", "B", "gig", "rest", "parkrun", "long"][dow];
 }
+function holidayPair(i) { var P = presc(i); return P.B.id === "winter" && P.w < 2; }
 function kindTitle(k, i) {
   if (k === "parkrun") { var d = dateAt(i); if (d.getMonth() === 11 && d.getDate() === 25) return "Christmas Day parkrun"; if (d.getMonth() === 0 && d.getDate() === 1) return "New Year’s Day parkrun"; }
   return KINDS[k].title;
@@ -290,23 +313,24 @@ function tagFor(key) {
   return "";
 }
 function tagHTML(key) { var t = tagFor(key); return t ? "<span class='etag'>" + t + "</span>" : ""; }
-function hintFor(k, w, planned) {
+function hintFor(k, i, planned) {
+  var P = presc(i);
   switch (k) {
-    case "A": return "Deadlift " + MAIN[w].sr;
-    case "B": return "Front squat " + MAIN[w].sr;
+    case "A": return "Deadlift " + P.main.sr;
+    case "B": return "Front squat " + P.main.sr;
     case "intervals": var b = band("intervals"); return "3×12 min" + (b ? " at " + bandText(b) : "") + ", r20";
     case "easy": return planned ? "30 min easy, or rest" : "Steady, r18–20";
-    case "long": return LONG[w] + " min steady, then trunk circuit";
+    case "long": return P.long + " min steady, then trunk circuit";
     case "gig": return "On the water";
-    case "parkrun": return CFG.parkrunOptional ? "Optional, 5 km" : (w < 2 ? "Race one, jog the other" : "5 km");
+    case "parkrun": return CFG.parkrunOptional ? "Optional, 5 km" : (holidayPair(i) ? "Race one, jog the other" : "5 km");
     case "other": return "Anything else";
   }
   return "";
 }
-function defSets(key, w) { return EX[key].main ? MAIN[w].sets : (w === 5 ? 2 : (EX[key].sets || 3)); }
-function exTarget(key, w) {
-  if (EX[key].main) return MAIN[w].note + (EX[key].note ? ". " + EX[key].note + "." : "");
-  return EX[key].target + (w === 5 ? ". Deload week: 2 sets." : "");
+function defSets(key, i) { var P = presc(i); return EX[key].main ? P.main.sets : (EX[key].sets || P.B.acc); }
+function exTarget(key, i) {
+  if (EX[key].main) return presc(i).main.note + (EX[key].note ? ". " + EX[key].note + "." : "");
+  return EX[key].target;
 }
 
 /* Erg targets from the 30-min test at r20: intervals at 80–86% of test watts, steady work at 69–77%. */
@@ -318,11 +342,12 @@ function band(kind) {
   return lo ? {lo:Math.round(lo), hi:Math.round(hi)} : null;
 }
 function bandText(b) { return fmtTime(b.lo) + "–" + fmtTime(b.hi); }
-function ergCfg(kind, w) {
+function ergCfg(kind, i) {
   var b = band(kind), bt = b ? bandText(b) : "", lo = b ? b.lo : null, hi = b ? b.hi : null;
   if (kind === "intervals") return {n:3, t:720, lo:lo, hi:hi, multi:true, target:(bt ? bt + " at r20" : "Steady-hard at r20") + ", 2 min easy between pieces"};
   if (kind === "easy") return {n:1, t:1800, lo:lo, hi:hi, target:"Easy at r18–20" + (bt ? ", " + bt : "")};
-  return {n:1, t:LONG[w] * 60, lo:lo, hi:hi, hr:true, target:LONG[w] + " min at r18–20" + (bt ? ", " + bt : "") + ", talking pace"};
+  var L = presc(i).long;
+  return {n:1, t:L * 60, lo:lo, hi:hi, hr:true, target:L + " min at r18–20" + (bt ? ", " + bt : "") + ", talking pace"};
 }
 
 /* ---------- Dates ---------- */
@@ -379,7 +404,9 @@ function clone(o) { return o == null ? null : JSON.parse(JSON.stringify(o)); }
 var ti = todayIdx();
 var state = {
   tab: "plan",
-  week: ti < 0 ? 0 : ti >= DAYS ? 5 : Math.floor(ti / 7),
+  block: blockAt(Math.max(0, Math.min(ti, DAYS - 1))),
+  week: weekIn(Math.max(0, Math.min(ti, DAYS - 1))),
+  range: "block",
   logId: null,
   sessions: {}, drafts: {},
   seq: {}, saving: {}, timers: {},
@@ -440,14 +467,14 @@ function topSet(sets) {
 }
 function summary(doc, k, i) {
   if (!hasDataFor(doc, k)) return null;
-  var w = Math.floor(i / 7), t = typeOf(k);
+  var t = typeOf(k);
   if (t === "strength") {
     var key = k === "A" ? "tbdl" : "fsq", top = topSet(doc.ex && doc.ex[key]);
     return top ? EX[key].short + " " + fmtNum(top.kg) + " kg × " + (top.reps != null ? top.reps : "?") : "Logged";
   }
   if (t === "erg") {
     if (doc.rested) return "Rested";
-    var cfg = ergCfg(k, w), tt = 0, dd = 0;
+    var cfg = ergCfg(k, i), tt = 0, dd = 0;
     (doc.p || []).forEach(function (p) { if (p && p.d) { tt += p.t != null ? p.t : cfg.t; dd += p.d; } });
     return dd ? fmtM(dd) + " m, " + fmtSplit(tt / dd * 500) + " average" : "Logged";
   }
@@ -486,7 +513,7 @@ function lastErg(kind, before) {
   for (var j = 0; j < list.length; j++) {
     var d = list[j][0], doc = list[j][1];
     if (kindAt(d, doc) !== kind || !Array.isArray(doc.p)) continue;
-    var cfg = ergCfg(kind, Math.floor(idxOf(d) / 7));
+    var cfg = ergCfg(kind, idxOf(d));
     var ps = doc.p.filter(function (p) { return p && p.d; });
     if (!ps.length) continue;
     if (kind === "intervals") return {date:dateOf(d), text:ps.map(function (p) { return fmtM(p.d) + " m"; }).join(", "), pieces:doc.p};
@@ -518,17 +545,21 @@ function render() {
   document.querySelectorAll("#tabs button").forEach(function (b) {
     if (b.dataset.tab === state.tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
+  var gate = Sync.on() && !Sync.me() && !Sync.skipped();
+  document.getElementById("tabs").hidden = gate; app.onclick = app.onchange = null;
+  if (gate) { renderJoin(); return; }
   if (state.logId) app.innerHTML = renderLog();
+  else if (state.tab === "crew") { renderCrew(); return; }
   else if (state.tab === "progress") app.innerHTML = renderProgress();
   else if (state.tab === "pace") app.innerHTML = renderPace();
-  else app.innerHTML = renderPlan();
+  else { app.innerHTML = renderPlan(); var ws = app.querySelector(".weeks"), sel = ws && ws.querySelector("[aria-pressed=\"true\"]"); if (ws && sel) ws.scrollLeft = sel.offsetLeft - ws.clientWidth / 2 + sel.offsetWidth / 2; }
   if (state.logId) { updateOutputs(); renderStatus(); }
 }
 function refresh() {
   var a = document.activeElement;
   var focused = a && app.contains(a) && a.matches("input, textarea, select");
   if (state.logId) { if (!state.drafts[state.logId] && !focused) render(); else renderStatus(); }
-  else if (state.tab !== "pace" && !focused) render();
+  else if (state.tab !== "pace" && state.tab !== "crew" && !focused) render();
 }
 function noticeHTML() {
   var msg = "", cls = "notice";
@@ -539,7 +570,7 @@ function noticeHTML() {
   return msg ? "<p class=\"" + cls + "\" role=\"status\">" + esc(msg) + "</p>" : "";
 }
 
-function rowHTML(id, i, t, w, count) {
+function rowHTML(id, i, t, count) {
   var slot = slotOf(id), date = dateAt(i), plan = planKind(i), doc = getDoc(id), k = kindAt(id, doc);
   var sum = summary(doc, k, i), changed = slot === 1 && k !== plan;
   var cls = "day" + (i === t && slot === 1 ? " today" : "") + (sum ? " logged" : "") + (slot === 2 ? " second" : "") + (k === "rest" ? " rest" : "");
@@ -552,40 +583,52 @@ function rowHTML(id, i, t, w, count) {
   var label = (slot === 2 ? "Second session on " : "Session on ") + longDate(date);
   var shown = k === "other" && doc && doc.name && String(doc.name).trim() ? String(doc.name).trim() : kindTitle(k, i);
   var sel = "<span class='selwrap'><span class='kt'>" + esc(shown) + "</span><span class='car' aria-hidden='true'>▾</span><select class='ksel' data-id='" + id + "' aria-label='" + esc(label) + "'" + (state.canEdit ? "" : " disabled") + ">" + opts + "</select></span>";
-  var sub = sum || (changed ? "Planned: " + kindTitle(plan, i) : hintFor(k, w, slot === 1 && k === plan));
+  var sub = sum || (changed ? "Planned: " + kindTitle(plan, i) : hintFor(k, i, slot === 1 && k === plan));
   var mark = k === "rest" ? (i === t && slot === 1 ? "<span class='tag'>Today</span>" : "") :
     sum ? "<span class='mark' aria-label='Logged'>✓</span>" : (i === t && slot === 1 ? "<span class='tag'>Today</span>" : "<span class='mark empty' aria-hidden='true'></span>");
   var hit = k === "rest" ? "" : "<button type='button' class='rowhit' data-action='open' data-id='" + id + "' aria-label='" + esc("Log " + shown + ", " + longDate(date)) + "'></button>";
   var confirm = state.confirmRemove === id ? "<div class='confirm' role='alert'><span>Remove this session and its entries?</span><button type='button' class='btn small' data-action='rmconfirm' data-id='" + id + "'>Remove</button><button type='button' class='btn small ghost' data-action='rmcancel'>Keep</button></div>" : "";
   return "<li class='" + cls + "'>" + hit + dcol + "<span class='dw'><span class='kline'>" + sel + (changed ? "<span class='chg'>changed</span>" : "") + "</span><span class='ds'>" + esc(sub) + "</span></span>" + mark + confirm + "</li>";
 }
+function weekNotes(i) {
+  var P = presc(i), sb = band("long");
+  var n = [["Main lifts", P.main.note], ["Long erg", P.long + " min at r18–20" + (sb ? ", " + bandText(sb) : "")]];
+  if (P.B.id === "winter" && P.w < 2) n.push(["Club off", "Erg sessions replace the club rows on Tue and Thu."]);
+  if (P.B.id === "winter" && P.w === P.B.weeks - 1) n.push(["No deload", "Crew training starts on 18 Jan and begins gently, so it acts as your easier week."]);
+  if (P.B.placeholder) n.unshift(["Placeholder", "Same pattern as January until the crew schedule is set."]);
+  return n;
+}
+function blockRange(B) { return shortDate(dateAt(B.start)) + "–" + shortDate(dateAt(B.start + B.weeks * 7 - 1)); }
 function renderPlan() {
-  var t = todayIdx(), w = state.week, count;
-  if (t < 0) count = t === -1 ? "Starts tomorrow. Crew training starts 1 Feb." : "Starts in " + (-t) + " days. Crew training starts 1 Feb.";
-  else if (t < DAYS) count = "Day " + (t + 1) + " of 42. Crew training starts 1 Feb.";
-  else count = "Block complete.";
+  var t = todayIdx(), bi = state.block, B = BLOCKS[bi], w = Math.min(state.week, B.weeks - 1);
+  var line;
+  if (t < 0) line = t === -1 ? "Winter strength starts tomorrow." : "Winter strength starts in " + (-t) + " days.";
+  else if (t < DAYS) { var tb = BLOCKS[blockAt(t)]; line = "Day " + (t - tb.start + 1) + " of " + (tb.weeks * 7) + ", " + tb.name + "."; }
+  else line = "All blocks complete.";
+  var toRace = RACE_IDX - t;
+  var race = toRace > 1 ? "<span class='rnum'>" + toRace + "</span> days to the Scillies" : toRace === 1 ? "The Scillies <span class='rnum'>tomorrow</span>" : toRace >= -1 ? "<span class='rnum'>Race weekend</span>" : "";
+  var blocks = BLOCKS.map(function (X, j) {
+    return "<button type='button' class='blkbtn' data-action='block' data-b='" + j + "' aria-pressed='" + (j === bi) + "'><span class='bn'>" + esc(X.name) + "</span><span class='bd'>" + esc(blockRange(X) + ", " + X.weeks + " weeks") + "</span></button>";
+  }).join("");
   var weeks = "";
-  for (var j = 0; j < 6; j++) {
-    var isNow = t >= 0 && t < DAYS && Math.floor(t / 7) === j;
-    weeks += "<button type=\"button\" class=\"wkbtn" + (isNow ? " now" : "") + "\" data-action=\"week\" data-w=\"" + j + "\" aria-pressed=\"" + (j === w) + "\" aria-label=\"Week " + (j + 1) + (isNow ? ", this week" : "") + "\"><span class=\"n\">" + (j + 1) + "</span><span class=\"d\">" + esc(shortDate(dateAt(j * 7))) + "</span></button>";
+  for (var j = 0; j < B.weeks; j++) {
+    var i0 = B.start + j * 7, isNow = t >= i0 && t < i0 + 7;
+    weeks += "<button type=\"button\" class=\"wkbtn" + (isNow ? " now" : "") + "\" data-action=\"week\" data-w=\"" + j + "\" aria-pressed=\"" + (j === w) + "\" aria-label=\"Week " + (j + 1) + (isNow ? ", this week" : "") + "\"><span class=\"n\">" + (j + 1) + "</span><span class=\"d\">" + esc(shortDate(dateAt(i0))) + "</span></button>";
   }
-  var first = dateAt(w * 7), last = dateAt(w * 7 + 6);
+  var s0 = B.start + w * 7, first = dateAt(s0), last = dateAt(s0 + 6);
   var range = first.getMonth() === last.getMonth() ? first.getDate() + "–" + shortDate(last) : shortDate(first) + "–" + shortDate(last);
-  var sb = band("long");
-  var notes = [["Main lifts", MAIN[w].note], ["Long erg", LONG[w] + " min at r18–20" + (sb ? ", " + bandText(sb) : "")]];
-  if (w < 2) notes.push(["Club off", "Erg sessions replace the club rows on Tue and Thu."]);
-  if (w === 5) notes.push(["Deload", "Accessories 2 sets each. Arrive fresh for crew training on 1 Feb."]);
   var rows = "";
   for (var d = 0; d < 7; d++) {
-    var i = w * 7 + d, date = iso(dateAt(i)), ids = [date];
+    var i = s0 + d, date = iso(dateAt(i)), ids = [date];
     if (getDoc(date + "-2")) ids.push(date + "-2");
-    ids.forEach(function (id) { rows += rowHTML(id, i, t, w, ids.length); });
+    ids.forEach(function (id) { rows += rowHTML(id, i, t, ids.length); });
   }
   var needTest = !testSplit() || state.editTest;
-  return "<p class=\"count\">" + esc(count) + "</p>" +
-    "<div class=\"weeks\" role=\"group\" aria-label=\"Choose a week\">" + weeks + "</div>" +
+  return "<div class=\"count\"><span>" + esc(line) + "</span>" + (race ? "<span class=\"race\">" + race + "</span>" : "") + "</div>" +
+    "<div class=\"blocks\" role=\"group\" aria-label=\"Choose a block\">" + blocks + "</div>" +
+    "<div class=\"weeks\" role=\"group\" aria-label=\"Choose a week\" style=\"grid-template-columns:repeat(" + B.weeks + ",minmax(52px,1fr))\">" + weeks + "</div>" +
     "<div class=\"wkhead\"><h2>Week " + (w + 1) + "</h2><span class=\"range\">" + esc(range) + "</span></div>" +
-    "<dl class=\"wnotes\">" + notes.map(function (n) { return "<dt>" + esc(n[0]) + "</dt><dd>" + esc(n[1]) + "</dd>"; }).join("") + "</dl>" +
+    "<dl class=\"wnotes\">" + weekNotes(s0).map(function (n) { return "<dt>" + esc(n[0]) + "</dt><dd>" + esc(n[1]) + "</dd>"; }).join("") + "</dl>" +
     noticeHTML() +
     (needTest ? targetsHTML(true) : "") +
     "<p class=\"tip\">Tap a session’s name to change it or add another. Tap the rest of the row to log it.</p>" +
@@ -605,7 +648,7 @@ function targetsHTML(first) {
     "<dl class=\"wnotes\"><dt>30-min test</dt><dd>" + esc(fmtM(state.test.d) + " m, " + fmtSplit(s)) + "</dd><dt>Erg intervals</dt><dd>" + esc(bandText(b1)) + " at r20</dd><dt>Steady</dt><dd>" + esc(bandText(b2)) + " at r18–20</dd></dl></section>";
 }
 function backupHTML() {
-  return "<section class=\"backup\"><h3>Your data</h3><p class=\"tsub\">Your log is saved in this browser on this phone only. Back it up now and then, and add this page to your Home Screen so the browser keeps it.</p>" +
+  return "<section class=\"backup\"><h3>Your data</h3><p class=\"tsub\">Your full log is saved on this phone only. Back it up now and then.</p>" +
     "<div class=\"trow\"><button type=\"button\" class=\"btn ghost\" data-action=\"backup\">Back up log</button><label class=\"btn ghost\">Restore a backup<input type=\"file\" id=\"restoreIn\" class=\"vis-hidden\" accept=\"application/json,.json\"></label></div>" +
     "<p class=\"tsub\" id=\"backupMsg\" role=\"status\"></p></section>";
 }
@@ -617,9 +660,9 @@ function textAttrs(path, val, label, ph) {
   return "<input data-path=\"" + path + "\" type=\"text\" autocomplete=\"off\" value=\"" + esc(val) + "\" placeholder=\"" + esc(ph || "") + "\" aria-label=\"" + esc(label) + "\"" + (state.canEdit ? "" : " disabled") + ">";
 }
 function dis() { return state.canEdit ? "" : " disabled"; }
-function exBlock(key, id, w) {
+function exBlock(key, id, i) {
   var e = EX[key], doc = getDoc(id) || {}, sets = (doc.ex && doc.ex[key]) || [];
-  var last = lastEx(key, id), n = Math.max(defSets(key, w), sets.length);
+  var last = lastEx(key, id), n = Math.max(defSets(key, i), sets.length);
   var lastText = last ? {date:last.date, text:fmtSets(key, last.sets)} : null;
   var rows = "";
   for (var j = 0; j < n; j++) {
@@ -630,11 +673,11 @@ function exBlock(key, id, w) {
     rows += "<div class=\"set" + (e.f.length === 1 ? " one" : "") + "\"><span class=\"sn\">" + (j + 1) + "</span>" + cells.join("<span class=\"times\">×</span>") + "</div>";
   }
   var btns = "<div class=\"setbtns\"><button type=\"button\" class=\"link\" data-action=\"addset\" data-key=\"" + key + "\"" + dis() + ">Add set</button>" +
-    (n > defSets(key, w) ? "<button type=\"button\" class=\"link\" data-action=\"rmset\" data-key=\"" + key + "\"" + dis() + ">Remove last set</button>" : "") + "</div>";
-  return "<section class=\"ex" + (e.main ? " main" : "") + "\" data-key=\"" + key + "\"><h3>" + tagHTML(key) + esc(e.name) + "</h3><p class=\"target\">" + esc(exTarget(key, w)) + "</p>" + lastLine(lastText) + "<div class=\"sets\">" + rows + "</div>" + btns + "</section>";
+    (n > defSets(key, i) ? "<button type=\"button\" class=\"link\" data-action=\"rmset\" data-key=\"" + key + "\"" + dis() + ">Remove last set</button>" : "") + "</div>";
+  return "<section class=\"ex" + (e.main ? " main" : "") + "\" data-key=\"" + key + "\"><h3>" + tagHTML(key) + esc(e.name) + "</h3><p class=\"target\">" + esc(exTarget(key, i)) + "</p>" + lastLine(lastText) + "<div class=\"sets\">" + rows + "</div>" + btns + "</section>";
 }
-function ergBlock(kind, id, w, planned) {
-  var cfg = ergCfg(kind, w), doc = getDoc(id) || {}, ps = doc.p || [], last = lastErg(kind, id);
+function ergBlock(kind, id, i, planned) {
+  var cfg = ergCfg(kind, i), doc = getDoc(id) || {}, ps = doc.p || [], last = lastErg(kind, id);
   var n = cfg.multi ? Math.max(cfg.n, ps.length) : 1;
   var range = "";
   if (cfg.lo) { var dLo = Math.round(cfg.t / cfg.hi * 500 / 10) * 10, dHi = Math.round(cfg.t / cfg.lo * 500 / 10) * 10; range = " About " + fmtM(dLo) + "–" + fmtM(dHi) + " m" + (cfg.multi ? " per 12-min piece" : " in " + fmtTime(cfg.t)) + "."; }
@@ -660,10 +703,10 @@ function ergBlock(kind, id, w, planned) {
   }
   return html;
 }
-function runBlock(id, w) {
+function runBlock(id, i) {
   var doc = getDoc(id) || {}, r = doc.run || {}, last = lastRun(id);
   var effs = ["Raced", "Steady", "Jogged"];
-  return "<section class=\"ex\"><h3>5 km</h3><p class=\"target\">" + esc(CFG.parkrunOptional ? "Optional. Your call on effort." : (w < 2 ? "Race one parkrun this week, jog the other." : "Your call on effort. Keep Monday’s deadlifts in mind.")) + "</p>" + lastLine(last) +
+  return "<section class=\"ex\"><h3>5 km</h3><p class=\"target\">" + esc(CFG.parkrunOptional ? "Optional. Your call on effort." : (holidayPair(i) ? "Race one parkrun this week, jog the other." : "Your call on effort. Keep Monday’s deadlifts in mind.")) + "</p>" + lastLine(last) +
     "<label class=\"lf\"><span class=\"cap\">Time</span><span class=\"fld\">" + inputAttrs("run.t", r.t != null ? fmtTime(r.t) : "", "decimal", "Parkrun time", last ? fmtTime(last.t) : "24.30") + "</span></label>" +
     "<div class=\"readout\" data-out=\"run\"><span class=\"big\">–:––</span><span class=\"u\">per km</span></div>" +
     "<p class=\"cap\" style=\"margin:16px 0 0\">Effort</p><div class=\"seg\" role=\"radiogroup\" aria-label=\"Effort\">" +
@@ -691,16 +734,16 @@ function logTitle(id) {
   return kindTitle(k, i);
 }
 function renderLog() {
-  var id = state.logId, i = idxOf(id), w = Math.floor(i / 7), doc = getDoc(id) || {}, k = kindAt(id, doc), t = typeOf(k);
+  var id = state.logId, i = idxOf(id), P = presc(i), doc = getDoc(id) || {}, k = kindAt(id, doc), t = typeOf(k);
   var planned = slotOf(id) === 1 && k === planKind(i);
-  var html = "<div class=\"loghead\"><button type=\"button\" class=\"back\" data-action=\"back\">Back</button><div class=\"lh\"><h2>" + esc(logTitle(id)) + "</h2><p>" + esc(longDate(dateAt(i)) + ", week " + (w + 1) + (slotOf(id) === 2 ? ", second session" : "")) + "</p></div><span class=\"savestat\" id=\"savestat\" role=\"status\"></span></div>" +
+  var html = "<div class=\"loghead\"><button type=\"button\" class=\"back\" data-action=\"back\">Back</button><div class=\"lh\"><h2>" + esc(logTitle(id)) + "</h2><p>" + esc(longDate(dateAt(i)) + ", " + P.B.name + " week " + (P.w + 1) + (slotOf(id) === 2 ? ", second session" : "")) + "</p></div><span class=\"savestat\" id=\"savestat\" role=\"status\"></span></div>" +
     "<div class=\"saveerr\" id=\"saveerr\" hidden><span id=\"saveerrtxt\"></span><button type=\"button\" class=\"link\" data-action=\"retry\">Try again</button></div>" +
     (state.canEdit ? "" : noticeHTML());
   if (t === "strength") html += STRENGTH[k].map(function (g, gi) {
-    return "<div class='pairhead'><span class='ptag'>" + "ABC"[gi] + "</span><span>" + esc(g.rest) + "</span></div>" + g.keys.map(function (key) { return exBlock(key, id, w); }).join("");
+    return "<div class='pairhead'><span class='ptag'>" + "ABC"[gi] + "</span><span>" + esc(g.rest) + "</span></div>" + g.keys.map(function (key) { return exBlock(key, id, i); }).join("");
   }).join("");
-  else if (t === "erg") html += ergBlock(k, id, w, planned);
-  else if (t === "run") html += runBlock(id, w);
+  else if (t === "erg") html += ergBlock(k, id, i, planned);
+  else if (t === "run") html += runBlock(id, i);
   else html += simpleBlock(k, id);
   html += commonBlock(doc);
   html += "<button type=\"button\" class=\"primary\" data-action=\"back\">Done</button>";
@@ -712,7 +755,7 @@ function updateOutputs() {
   app.querySelectorAll("[data-out]").forEach(function (el) {
     var key = el.dataset.out, big = el.querySelector(".big"), wEl = el.querySelector(".w");
     if (key === "run") { var t = doc.run && doc.run.t; big.textContent = t ? fmtTime(t / 5) : "–:––"; return; }
-    var j = +key.split(".")[1], cfg = ergCfg(k, Math.floor(i / 7)), p = (doc.p || [])[j] || {};
+    var j = +key.split(".")[1], cfg = ergCfg(k, i), p = (doc.p || [])[j] || {};
     var tt = p.t != null ? p.t : cfg.t;
     if (tt && p.d) { var sp = tt / p.d * 500; big.textContent = fmtSplit(sp); wEl.textContent = Math.round(watts(sp)) + " W"; }
     else { big.textContent = "–:––"; wEl.textContent = ""; }
@@ -727,29 +770,30 @@ function renderStatus() {
 }
 
 /* Progress */
-function chartSVG(pts, opt) {
+function chartSVG(pts, opt, dom) {
   var W = 340, H = 150, L = 46, R = 10, T = 10, B = 22;
   var ys = pts.map(function (p) { return p.y; });
   var lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys);
   if (hi - lo < opt.minSpan) { var c = (hi + lo) / 2; lo = c - opt.minSpan / 2; hi = c + opt.minSpan / 2; }
   var padY = (hi - lo) * 0.12; lo -= padY; hi += padY;
-  var X = function (x) { return L + x / (DAYS - 1) * (W - L - R); };
+  var X = function (x) { return L + (x - dom.x0) / Math.max(1, dom.x1 - dom.x0) * (W - L - R); };
   var Y = function (y) { var f = (y - lo) / (hi - lo); return opt.invert ? T + f * (H - T - B) : H - B - f * (H - T - B); };
   var g = "";
   for (var j = 0; j < 3; j++) {
     var v = lo + (hi - lo) * (j + 0.5) / 3, y = Y(v);
     g += "<line class=\"grid\" x1=\"" + L + "\" x2=\"" + (W - R) + "\" y1=\"" + y.toFixed(1) + "\" y2=\"" + y.toFixed(1) + "\"/><text class=\"lbl\" x=\"" + (L - 6) + "\" y=\"" + (y + 3.5).toFixed(1) + "\" text-anchor=\"end\">" + esc(opt.fmt(v)) + "</text>";
   }
-  for (var wk = 0; wk < 6; wk++) g += "<text class=\"lbl\" x=\"" + X(wk * 7).toFixed(1) + "\" y=\"" + (H - 6) + "\">" + esc(shortDate(dateAt(wk * 7))) + "</text>";
+  dom.ticks.forEach(function (tk) { g += "<text class=\"lbl\" x=\"" + X(tk.x).toFixed(1) + "\" y=\"" + (H - 6) + "\">" + esc(tk.label) + "</text>"; });
   var d = pts.map(function (p, j) { return (j ? "L" : "M") + X(p.x).toFixed(1) + " " + Y(p.y).toFixed(1); }).join(" ");
   var dots = pts.map(function (p) { return "<circle class=\"pt\" r=\"3.5\" cx=\"" + X(p.x).toFixed(1) + "\" cy=\"" + Y(p.y).toFixed(1) + "\"/>"; }).join("");
   return "<svg viewBox=\"0 0 " + W + " " + H + "\" role=\"img\" aria-label=\"" + esc(opt.label) + "\">" + g + (pts.length > 1 ? "<path class=\"ln\" d=\"" + d + "\"/>" : "") + dots + "</svg>";
 }
-function chartCard(title, pts, opt) {
+function chartCard(title, pts, opt, dom) {
+  pts = pts.filter(function (p) { return p.x >= dom.x0 && p.x <= dom.x1; });
   if (!pts.length) return "<section class=\"chart\"><div class=\"ch-head\"><h3>" + esc(title) + "</h3></div><p class=\"empty\">" + esc(opt.empty) + "</p></section>";
   var first = pts[0], last = pts[pts.length - 1], sub = opt.sub;
   if (pts.length > 1) sub += " " + opt.delta(first, last, shortDate(fromIso(first.d)));
-  return "<section class=\"chart\"><div class=\"ch-head\"><h3>" + esc(title) + "</h3><p class=\"ch-val\">" + esc(opt.fmtVal(last.y)) + "</p></div><p class=\"ch-sub\">" + esc(sub) + "</p>" + chartSVG(pts, opt) + "</section>";
+  return "<section class=\"chart\"><div class=\"ch-head\"><h3>" + esc(title) + "</h3><p class=\"ch-val\">" + esc(opt.fmtVal(last.y)) + "</p></div><p class=\"ch-sub\">" + esc(sub) + "</p>" + chartSVG(pts, opt, dom) + "</section>";
 }
 function renderProgress() {
   var all = allDocs(), ids = Object.keys(all).filter(function (d) { var x = idxOf(d); return ID_RE.test(d) && x >= 0 && x < DAYS; }).sort();
@@ -757,7 +801,7 @@ function renderProgress() {
   var steady = ids.filter(function (d) { var k = kindAt(d, all[d]); return k === "long" || k === "easy"; }).map(function (d) {
     var k = kindAt(d, all[d]), p = Array.isArray(all[d].p) && all[d].p[0];
     if (!p || !p.d) return null;
-    var t = p.t != null ? p.t : ergCfg(k, Math.floor(idxOf(d) / 7)).t;
+    var t = p.t != null ? p.t : ergCfg(k, idxOf(d)).t;
     return {x:idxOf(d), y:t / p.d * 500, d:d};
   }).filter(Boolean);
   var runs = ids.filter(function (d) { return kindAt(d, all[d]) === "parkrun"; }).map(function (d) { var r = all[d].run; return r && r.t ? {x:idxOf(d), y:r.t, d:d} : null; }).filter(Boolean);
@@ -765,13 +809,27 @@ function renderProgress() {
     return {minSpan:10, fmt:function (v) { return fmtNum(Math.round(v)); }, fmtVal:function (v) { return fmtNum(v) + " kg"; }, label:name + " top set by session", empty:"Log a set to see your " + name.toLowerCase() + " here.", sub:"Top set each session.",
       delta:function (a, b, sd) { var df = b.y - a.y; return df > 0 ? "Up " + fmtNum(df) + " kg since " + sd + "." : df < 0 ? "Down " + fmtNum(-df) + " kg since " + sd + "." : "Same as " + sd + "."; }};
   };
-  return "<h2 class=\"vh\">Progress</h2><p class=\"lead\">Six weeks, 21 Dec to 31 Jan.</p>" +
-    chartCard("Deadlift", lift("tbdl"), liftOpt("Deadlift")) +
-    chartCard("Front squat", lift("fsq"), liftOpt("Front squat")) +
+  var B = BLOCKS[state.block], dom;
+  if (state.range === "all") {
+    dom = {x0:0, x1:DAYS - 1, ticks:[]};
+    for (var x = 1; x < DAYS; x++) { var dt = dateAt(x); if (dt.getDate() === 1) dom.ticks.push({x:x, label:MON[dt.getMonth()]}); }
+  } else {
+    var step = B.weeks <= 6 ? 1 : 3;
+    dom = {x0:B.start, x1:B.start + B.weeks * 7 - 1, ticks:[]};
+    for (var wk = 0; wk < B.weeks; wk += step) dom.ticks.push({x:B.start + wk * 7, label:shortDate(dateAt(B.start + wk * 7))});
+  }
+  var seg = "<div class=\"rangeseg\" role=\"group\" aria-label=\"Chart range\">" +
+    "<button type=\"button\" class=\"segbtn\" data-action=\"range\" data-r=\"block\" aria-pressed=\"" + (state.range !== "all") + "\">" + esc(B.name) + "</button>" +
+    "<button type=\"button\" class=\"segbtn\" data-action=\"range\" data-r=\"all\" aria-pressed=\"" + (state.range === "all") + "\">All blocks</button></div>";
+  var lead = state.range === "all" ? "Every block, " + shortDate(dateAt(0)) + " to " + shortDate(dateAt(DAYS - 1)) + "." : B.name + ", " + blockRange(B) + ".";
+  return "<h2 class=\"vh\">Progress</h2>" + seg + "<p class=\"lead\">" + esc(lead) + "</p>" +
+
+    chartCard("Deadlift", lift("tbdl"), liftOpt("Deadlift"), dom) +
+    chartCard("Front squat", lift("fsq"), liftOpt("Front squat"), dom) +
     chartCard("Steady erg split", steady, {minSpan:4, invert:true, fmt:fmtSplit, fmtVal:fmtSplit, label:"Steady and long erg average split by session", empty:"Log a steady or long erg to see your split here.", sub:"Average per 500 m on steady and long ergs. Faster is higher.",
-      delta:function (a, b, sd) { var df = a.y - b.y; return Math.abs(df) < 0.05 ? "Same as " + sd + "." : Math.abs(df).toFixed(1) + " s " + (df > 0 ? "faster" : "slower") + " than " + sd + "."; }}) +
+      delta:function (a, b, sd) { var df = a.y - b.y; return Math.abs(df) < 0.05 ? "Same as " + sd + "." : Math.abs(df).toFixed(1) + " s " + (df > 0 ? "faster" : "slower") + " than " + sd + "."; }}, dom) +
     chartCard("Parkrun", runs, {minSpan:60, invert:true, fmt:fmtTime, fmtVal:fmtTime, label:"Parkrun times", empty:"Log a parkrun time to see it here.", sub:"Every parkrun, raced or not. Faster is higher.",
-      delta:function (a, b, sd) { var df = Math.round(a.y - b.y); return df === 0 ? "Same as " + sd + "." : Math.abs(df) + " s " + (df > 0 ? "faster" : "slower") + " than " + sd + "."; }});
+      delta:function (a, b, sd) { var df = Math.round(a.y - b.y); return df === 0 ? "Same as " + sd + "." : Math.abs(df) + " s " + (df > 0 ? "faster" : "slower") + " than " + sd + "."; }}, dom);
 }
 
 /* Pace calculator */
@@ -858,7 +916,7 @@ function setField(id, path, el) {
   if (el.type !== "checkbox" && el.type !== "radio") el.toggleAttribute("aria-invalid", bad);
 }
 function changeSets(key, delta) {
-  var id = state.logId, w = Math.floor(idxOf(id) / 7), def = defSets(key, w);
+  var id = state.logId, i = idxOf(id), def = defSets(key, i);
   var d = ensureDraft(id); d.ex = d.ex || {};
   var arr = (d.ex[key] || []).slice(), shown = Math.max(def, arr.length);
   if (delta > 0) { while (arr.length < shown + 1) arr.push({}); }
@@ -866,10 +924,10 @@ function changeSets(key, delta) {
   d.ex[key] = arr;
   scheduleSave(id);
   var sec = app.querySelector(".ex[data-key=\"" + key + "\"]");
-  if (sec) sec.outerHTML = exBlock(key, id, w);
+  if (sec) sec.outerHTML = exBlock(key, id, i);
 }
 function changePieces(delta) {
-  var id = state.logId, w = Math.floor(idxOf(id) / 7), k = kindAt(id), cfg = ergCfg(k, w);
+  var id = state.logId, k = kindAt(id), cfg = ergCfg(k, idxOf(id));
   var d = ensureDraft(id), arr = (d.p || []).slice(), shown = Math.max(cfg.n, arr.length);
   if (delta > 0) { while (arr.length < shown + 1) arr.push({}); }
   else { if (shown <= cfg.n) return; arr.length = shown - 1; }
@@ -901,6 +959,7 @@ function removeSession(id) {
   state.confirmRemove = null;
   if (state.logId === id) state.logId = null;
   render();
+  share();
   store.remove(id).catch(function () { setStatus("Not saved", "The session couldn’t be removed. Reload and try again."); });
 }
 
@@ -922,7 +981,7 @@ function saveNow(id) {
   if (slotOf(id) === 2) body.slot = 2;
   setStatus("Saving…");
   store.save(id, body).then(function () {
-    if (state.seq[id] === seq) { state.sessions[id] = body; delete state.drafts[id]; }
+    if (state.seq[id] === seq) { state.sessions[id] = body; delete state.drafts[id]; share(); }
     setStatus(state.mode === "memory" ? "Kept for now" : "Saved");
   }, function (e) {
     var code = e && e.code, msg = "Your entries are still on screen.";
@@ -943,7 +1002,7 @@ function saveTest() {
   var d = numInt(el.value);
   if (!d || d < 4000 || d > 12000) { err.textContent = "Enter the metres from your 30-min test, between 4,000 and 12,000."; el.focus(); return; }
   state.test = {d:d}; state.editTest = false;
-  render();
+  render(); share();
   store.saveSettings({test:state.test}).catch(function () { var e2 = document.getElementById("testErr"); state.editTest = true; render(); e2 = document.getElementById("testErr"); if (e2) e2.textContent = "Couldn’t save your test. Try again."; });
 }
 function backup() {
@@ -967,12 +1026,104 @@ function restore(input) {
     if (!window.confirm("Replace the log on this phone with the " + n + " sessions in this backup?")) { input.value = ""; return; }
     state.sessions = next; state.drafts = {};
     if (o.test && o.test.d) state.test = {d:+o.test.d};
-    localWrite(); render();
+    localWrite(); render(); share();
     var m = document.getElementById("backupMsg"); if (m) m.textContent = "Restored " + n + " sessions.";
   }).catch(function () {
     input.value = "";
     if (msg) msg.textContent = "That file isn’t a backup from this log. Choose the .json file made by Back up log.";
   });
+}
+
+/* ---------- Sharing with the crew ---------- */
+var Sync = window.CatchSync, Board = window.CatchBoard;
+/* Only these fields are shared. Notes, heart rate, effort scores, parkruns and other sessions stay on the phone. */
+function shareRow(id, doc) {
+  var k = kindAt(id, doc), t = typeOf(k), i = idxOf(id), r = {id:id, t:t};
+  if (!hasDataFor(doc, k)) return null;
+  if (t === "erg") {
+    if (doc.rested) return null;
+    var cfg = ergCfg(k, i), tt = 0, dd = 0;
+    (doc.p || []).forEach(function (p) { if (p && p.d) { tt += p.t != null ? p.t : cfg.t; dd += p.d; } });
+    if (!dd || !tt || dd > 100000 || tt > 36000) return null;
+    r.sec = tt; r.m = dd;
+    var sp = tt / dd * 500; if (cfg.lo) r.off = Math.max(-99, Math.min(99, Math.round((sp < cfg.lo ? sp - cfg.lo : sp > cfg.hi ? sp - cfg.hi : 0) * 10) / 10));
+  } else if (t === "strength") {
+    var top = topSet(doc.ex && doc.ex[k === "A" ? "tbdl" : "fsq"]), kg = 0;
+    r.lift = k === "A" ? "dl" : "fs"; if (top && top.kg <= 600) r.top = Math.round(top.kg * 10) / 10;
+    exKeys(k).forEach(function (key) { var f = EX[key].f, x = (f.indexOf(F.kge) >= 0 ? 2 : 1) * (f.indexOf(F.each) >= 0 ? 2 : 1); (doc.ex && doc.ex[key] || []).forEach(function (s) { if (s && s.kg && s.reps) kg += s.kg * s.reps * x; }); });
+    r.kg = Math.min(200000, Math.round(kg));
+  } else if (t === "gig") { if (doc.dur) r.min = Math.min(1440, doc.dur); }
+  else return null;
+  return r;
+}
+function shareData() {
+  var rows = [], s = testSplit();
+  Object.keys(state.sessions).forEach(function (id) { var r = ID_RE.test(id) && shareRow(id, state.sessions[id]); if (r) rows.push(r); });
+  return {rows:rows, split:s && s >= 80 && s <= 240 ? Math.round(s * 10) / 10 : null};
+}
+function share() { if (Sync.on() && Sync.me()) Sync.soon(shareData); }
+Sync.listen(function (s) {
+  if (s === "removed") { if (!state.logId) { state.tab = "plan"; render(); } return; }
+  var el = document.getElementById("shareStat"); if (el) el.textContent = s === "Shared" ? "" : s;
+});
+function crewOpts(cur) { return "<option value=''>Choose your crew</option>" + CATCH_CONFIG.crews.map(function (c) { return "<option value='" + esc(c) + "'" + (c === cur ? " selected" : "") + ">" + esc(Board.label(c)) + "</option>"; }).join(""); }
+function renderJoin() {
+  if (document.getElementById("joinForm")) return;
+  var ios = /iPhone|iPad/.test(navigator.userAgent), app1 = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  app.innerHTML = "<h2 class='vh'>Join your crew</h2>" +
+    (ios && !app1 ? "<p class='cb-tip'><b>Add Catch to your Home Screen first.</b> Tap Share, then Add to Home Screen, and join from there. A log started in Safari doesn’t carry over.</p>" : "") +
+    (/Android/.test(navigator.userAgent) && !app1 ? "<div class='cb-tip'><b>Add Catch to your Home Screen.</b> <span id='aHow'>In Chrome, tap the three-dot menu, then Add to Home screen, then Install. It then opens like any other app.</span><br><button type='button' class='link' id='aInst' hidden>Install Catch</button></div>" : "") +
+    "<form class='cb-form' id='joinForm' novalidate><div class='cb-two'><label>First name<input id='jFirst' autocomplete='given-name' maxlength='30'></label><label>Surname initial<input id='jInit' autocomplete='off' autocapitalize='characters' maxlength='1'></label></div>" +
+    "<label>30-minute erg pace, per 500 m<input id='jPace' inputmode='decimal' autocomplete='off' placeholder='2:05.0' value='" + (testSplit() ? fmtSplit(testSplit()) : "") + "'><span>Your average split at rate 20. Leave blank if you haven’t done it.</span></label>" +
+    "<label>Crew<select id='jCrew'>" + crewOpts("") + "</select></label><label>Club code<input id='jCode' autocomplete='off' autocapitalize='none' spellcheck='false'></label>" +
+    "<p class='cb-sub' style='margin:0'>Your crew and the coaches will see your name, 30-minute pace, and your erg, strength and gig sessions. Notes, heart rate and effort scores stay on your phone. You can leave at any time, which deletes what you’ve shared.</p>" +
+    "<p class='cb-err' id='jErr' role='alert'></p><button class='cb-go' id='jGo'>Join crew</button></form>" +
+    "<button type='button' class='link' id='jSkip'>Use Catch without sharing</button><br><button type='button' class='link' id='jOld'>I’ve already joined on another phone</button><div id='jSwitch'></div>";
+  var $ = function (x) { return document.getElementById(x); };
+  var fail = function (m, el) { $("jErr").textContent = m; $("jGo").disabled = false; if (el) el.focus(); };
+  $("joinForm").onsubmit = function (e) {
+    e.preventDefault(); $("jErr").textContent = "";
+    var first = $("jFirst").value.trim(), init = $("jInit").value.trim(), raw = $("jPace").value.trim(), pace = raw ? parseSplit(raw) : null, crew = $("jCrew").value, code = $("jCode").value.trim();
+    if (!first) return fail("Enter your first name.", $("jFirst"));
+    if (!init) return fail("Enter your surname initial.", $("jInit"));
+    if (raw && !(pace >= 80 && pace <= 240)) return fail("Enter your pace like 2:05.0.", $("jPace"));
+    if (!crew) return fail("Choose your crew.", $("jCrew"));
+    if (!code) return fail("Enter the club code from your captain.", $("jCode"));
+    $("jGo").disabled = true;
+    Sync.join({first:first, initial:init, split:pace, crew:crew, code:code}).then(function () { joined(pace); }, function (x) { fail(Sync.explain(x)); });
+  };
+  if ($("aInst")) $("aInst").onclick = function () { if (!installer) return; var p = installer; installer = null; p.prompt(); $("aInst").hidden = true; $("aHow").hidden = false; };
+  offerInstall();
+  $("jSkip").onclick = function () { Sync.skip(); $("joinForm").remove(); state.tab = "plan"; render(); };
+  $("jOld").onclick = function () {
+    $("jSwitch").innerHTML = "<form class='cb-form' id='swForm'><label>Phone-switch code<input id='swIn' autocomplete='off' autocapitalize='none' spellcheck='false'><span>On your old phone, open Crew and copy it. Then use Back up log there and Restore a backup here to bring your full log across.</span></label><p class='cb-err' id='swErr' role='alert'></p><button class='cb-go'>Switch to this phone</button></form>";
+    $("swIn").focus();
+    $("swForm").onsubmit = function (e) { e.preventDefault(); Sync.relink($("swIn").value).then(function (m) { joined(m.split); }, function (x) { $("swErr").textContent = Sync.explain(x); }); };
+  };
+}
+/* Android Chrome offers a one-tap install; other browsers use the written steps. */
+var installer = null;
+function offerInstall() { var x = document.getElementById("aInst"), h = document.getElementById("aHow"); if (x && installer) { x.hidden = false; h.hidden = true; } }
+window.addEventListener("beforeinstallprompt", function (e) { if (!/Android/.test(navigator.userAgent)) return; e.preventDefault(); installer = e; offerInstall(); });
+window.addEventListener("appinstalled", function () { installer = null; var x = document.getElementById("aInst"); if (x) x.closest(".cb-tip").innerHTML = "<b>Installed.</b> Open Catch from your Home Screen, or carry on here."; });
+function joined(pace) {
+  if (pace) { state.test = {d:Math.round(900000 / pace)}; store.saveSettings({test:state.test}).catch(function () {}); }
+  app.innerHTML = ""; state.tab = "plan"; render(); window.scrollTo(0, 0); share();
+}
+function renderCrew() {
+  var me = Sync.me(); if (!me) { app.innerHTML = ""; renderJoin(); var sk = document.getElementById("jSkip"); if (sk) sk.hidden = true; return; }
+  app.innerHTML = "<h2 class='vh'>" + esc(Board.label(me.crew)) + "</h2><div id='crewBoard'><p class='cb-sub'>Loading your crew…</p></div>" +
+    "<section class='backup'><h3>You</h3><p class='tsub'>" + esc(me.first + " " + me.initial + ", " + Board.label(me.crew)) + ". The coach can move you to another crew.</p><div class='trow'><button type='button' class='btn ghost' id='cCopy'>Copy phone-switch code</button><button type='button' class='btn ghost' id='cLeave'>Leave and delete</button></div><p class='tsub' id='cMsg' role='status'></p></section>";
+  var box = document.getElementById("crewBoard"), msg = document.getElementById("cMsg");
+  Sync.crew().then(function (d) { if (box.isConnected) { app.querySelector(".vh").textContent = Board.label(Sync.me().crew); Board.mount(box, d); } }, function (e) { if (box.isConnected) box.innerHTML = "<p class='cb-sub'>" + esc(e.code === "unknown_rower" ? "You’re no longer in this crew. Leave below, then join again." : Sync.explain(e)) + "</p>"; });
+  document.getElementById("cCopy").onclick = function () {
+    navigator.clipboard.writeText(me.token).then(function () { msg.textContent = "Copied. Keep it private: anyone with it can post as you."; }, function () { msg.textContent = "Your code: " + me.token; });
+  };
+  var sure = false;
+  document.getElementById("cLeave").onclick = function () {
+    if (!sure) { sure = true; this.textContent = "Yes, leave"; msg.textContent = "This deletes everything you’ve shared. The log on this phone stays. Tap again to confirm."; return; }
+    Sync.leave().then(function () { state.tab = "plan"; render(); }, function (e) { msg.textContent = Sync.explain(e); });
+  };
 }
 
 /* ---------- Stores ---------- */
@@ -1041,7 +1192,7 @@ function openLog(id) { state.logId = id; state.confirmRemove = null; state.saveS
 function closeLog() {
   var id = state.logId, i = idxOf(id);
   if (state.timers[id]) saveNow(id);
-  state.logId = null; state.week = Math.floor(i / 7); render();
+  state.logId = null; state.block = blockAt(i); state.week = weekIn(i); render();
   var row = app.querySelector(".rowhit[data-id=\"" + id + "\"]");
   if (row) { row.scrollIntoView({block:"center"}); row.focus({preventScroll:true}); }
 }
@@ -1049,6 +1200,8 @@ app.addEventListener("click", function (e) {
   var b = e.target.closest("[data-action]"); if (!b) return;
   var a = b.dataset.action;
   if (a === "week") { state.week = +b.dataset.w; state.confirmRemove = null; render(); }
+  else if (a === "block") { var nb = +b.dataset.b, tt = todayIdx(); state.block = nb; state.week = blockAt(tt) === nb ? weekIn(tt) : 0; state.confirmRemove = null; render(); }
+  else if (a === "range") { state.range = b.dataset.r; render(); }
   else if (a === "open") openLog(b.dataset.id);
   else if (a === "back") closeLog();
   else if ((a === "addset" || a === "rmset") && state.canEdit) changeSets(b.dataset.key, a === "addset" ? 1 : -1);
@@ -1091,8 +1244,13 @@ document.getElementById("tabs").addEventListener("click", function (e) {
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") flushAll(); });
 window.addEventListener("pagehide", flushAll);
 
+document.getElementById("crewTab").hidden = !Sync.on();
 render();
 initStore();
+share();
+Sync.refresh().catch(function () {});
+window.addEventListener("online", share);
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") share(); });
 })();
 
 </script>

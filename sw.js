@@ -1,6 +1,6 @@
-/* Winter block: offline support. Bump VERSION whenever you upload a new index.html. */
-var VERSION = "winter-block-v1";
-var SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
+/* Catch: offline support. Bump VERSION whenever you upload a new index.html. */
+var VERSION = "catch-beta-1";
+var SHELL = ["./", "./index.html", "./config.js", "./sync.js", "./board.js", "./board.css", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
@@ -16,6 +16,14 @@ self.addEventListener("fetch", function (e) {
   if (req.method !== "GET") return;
   var url = new URL(req.url);
   // The page itself: try the network for updates, fall back to the saved copy offline or on a weak signal.
+  if (/coach\.html$/.test(url.pathname)) return;
+  if (url.origin === self.location.origin && /\.(js|css)$/.test(url.pathname)) {
+    e.respondWith(Promise.race([fetch(req, {cache:"no-cache"}), timeout(3000)]).then(function (res) {
+      if (res.ok) { var copy = res.clone(); caches.open(VERSION).then(function (c) { c.put(req, copy); }); }
+      return res;
+    }).catch(function () { return caches.match(req); }));
+    return;
+  }
   if (req.mode === "navigate") {
     e.respondWith(Promise.race([fetch(req), timeout(3000)]).then(function (res) {
       var copy = res.clone();
